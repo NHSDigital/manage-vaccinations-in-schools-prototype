@@ -67,6 +67,7 @@ import {
  * @property {Date} [lastSearchedAt] - Date last searched for in Imms API
  * @property {Date} [searchRequestedAt] - Date search in Imms API requested
  * @property {string} [designVariant] - Design variant to show (prototype only)
+ * @property {Array<object>} [sessionsCardRows] - Faked sessions card rows (prototype only)
  * @property {Array<AuditEvent>} [events] - Events
  * @property {Array<Instruction>} [instructions] - PSD instruction UUIDs
  * @property {Array<string>} [clinicProgramme_ids] - Clinic programme invitations
@@ -111,6 +112,8 @@ export class Patient extends Child {
       : undefined
     // Scaffolding: prototype-only flag to show a design variant on a page
     this.designVariant = options?.designVariant
+    // Scaffolding: prototype-only rows that fake the sessions card (case 8)
+    this.sessionsCardRows = options?.sessionsCardRows
 
     this.events = options?.events || []
     this.instructions = options?.instructions || []
