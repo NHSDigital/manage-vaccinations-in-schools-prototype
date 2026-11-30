@@ -1,4 +1,4 @@
-import { ProgrammeType } from '../enums.js'
+import { CommissionedYearGroupNames, ProgrammeType } from '../enums.js'
 
 export default {
   [ProgrammeType.Other]: {
@@ -66,6 +66,7 @@ export default {
     immunocompromisedSequence: ['1P', '2P'],
     sequenceDefault: '1P',
     yearGroups: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+    commissionableYearGroups: [CommissionedYearGroupNames.PreSchool],
     supportsVGD: true,
     vaccine_snomeds: ['43208811000001106', '40085011000001101'],
     isNhseSyncable: true
@@ -93,6 +94,7 @@ export default {
     sequenceDefault: '1P',
     targetYearGroup: 8,
     yearGroups: [8, 9, 10, 11],
+    commissionableYearGroups: [CommissionedYearGroupNames.SixthForm],
     vaccine_snomeds: ['33493111000001108'],
     isNhseSyncable: true
   },
@@ -118,6 +120,7 @@ export default {
     sequenceDefault: '1P',
     targetYearGroup: 9,
     yearGroups: [9, 10, 11],
+    commissionableYearGroups: [CommissionedYearGroupNames.SixthForm],
     vaccine_snomeds: ['39779611000001104'],
     isNhseSyncable: false
   },
@@ -149,6 +152,10 @@ export default {
     sequenceDefault: '1P',
     targetYearGroup: -3,
     yearGroups: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+    commissionableYearGroups: [
+      CommissionedYearGroupNames.PreSchool,
+      CommissionedYearGroupNames.SixthForm
+    ],
     vaccine_snomeds: ['13968211000001108', '34925111000001104'],
     isNhseSyncable: true
   },
@@ -173,6 +180,7 @@ export default {
     sequence: ['2B'],
     sequenceDefault: '2B',
     yearGroups: [9, 10, 11],
+    commissionableYearGroups: [CommissionedYearGroupNames.SixthForm],
     targetYearGroup: 9,
     supportsVGD: false, // can be enabled from 6 Dec 2026
     vaccine_snomeds: ['7374311000001101'],

@@ -150,6 +150,28 @@ export const ClinicType = {
 }
 
 /**
+ * Year groups a SAIS team can be commissioned to vaccinate, in addition to
+ * those in the standard SAIS specification for a programme
+ *
+ * @readonly
+ * @enum {string}
+ */
+export const CommissionedYearGroupNames = {
+  PreSchool: 'Pre-school',
+  SixthForm: 'Years 12 and 13'
+}
+
+/**
+ * Year groups covered by each commissioned year groups option
+ *
+ * @type {Record<CommissionedYearGroupNames, Array<number>>}
+ */
+export const CommissionedYearGroupValues = {
+  [CommissionedYearGroupNames.PreSchool]: [-2, -1],
+  [CommissionedYearGroupNames.SixthForm]: [12, 13]
+}
+
+/**
  * @readonly
  * @enum {string}
  */

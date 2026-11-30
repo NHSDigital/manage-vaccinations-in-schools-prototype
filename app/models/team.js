@@ -1,8 +1,19 @@
 import { fakerEN_GB as faker } from '@faker-js/faker'
 import prototypeFilters from '@x-govuk/govuk-prototype-filters'
 
-import { TeamDefaults, TeamType } from '../enums.js'
-import { Clinic, School, Subteam } from '../models.js'
+import {
+  CommissionedYearGroupValues,
+  TeamDefaults,
+  TeamType
+} from '../enums.js'
+import {
+  Clinic,
+  CommissionedProgramme,
+  Programme,
+  School,
+  Subteam
+} from '../models.js'
+import { getCurrentAcademicYear } from '../utils/date.js'
 import { stringToBoolean } from '../utils/string.js'
 
 import { BaseModel } from './base.js'
@@ -22,6 +33,7 @@ import { BaseModel } from './base.js'
  * @property {number} [clinicNasalSprayDuration] - Minutes to allocate each nasal spray
  * @property {number} [clinicInjectionDuration] - Minutes to allocate each injection
  * @property {boolean} [hasClinicSessionRegistration] - Should clinic sessions have registration
+ * @property {Record<number, Record<string, Array<CommissionedYearGroupNames>>>} [commissionedYearGroups] - Extra year groups commissioned, keyed by academic year then programme ID
  */
 
 /**
@@ -62,6 +74,7 @@ export class Team extends BaseModel {
     this.hasClinicSessionRegistration =
       stringToBoolean(options.hasClinicSessionRegistration) ??
       TeamDefaults.ClinicSessionRegistration
+    this.commissionedYearGroups = options?.commissionedYearGroups || {}
   }
 
   /**
@@ -155,6 +168,84 @@ export class Team extends BaseModel {
   }
 
   /**
+   * Get extra year groups commissioned for a programme in an academic year
+   *
+   * A team’s choices carry forward into later academic years until they are
+   * changed, so this uses the choices from the latest academic year (up to
+   * and including the one given) that has any for the programme. Changing
+   * the choices for one academic year doesn’t affect earlier ones.
+   *
+   * @param {string} programme_id - Programme ID
+   * @param {number} [academicYear] - Academic year
+   * @returns {Array<CommissionedYearGroupNames>} Commissioned year groups
+   */
+  getCommissionedYearGroups(
+    programme_id,
+    academicYear = getCurrentAcademicYear()
+  ) {
+    const academicYearsWithChoices = Object.keys(this.commissionedYearGroups)
+      .map(Number)
+      .filter((year) => year <= academicYear)
+      .filter((year) => this.commissionedYearGroups[year][programme_id])
+      .sort((a, b) => b - a)
+
+    if (academicYearsWithChoices.length === 0) {
+      return []
+    }
+
+    const latestAcademicYear = academicYearsWithChoices[0]
+
+    return this.commissionedYearGroups[latestAcademicYear][programme_id]
+  }
+
+  /**
+   * Get all year groups this team vaccinates for a programme in an academic
+   * year: the standard SAIS year groups plus any extra commissioned ones
+   *
+   * @param {Programme} programme - Programme
+   * @param {number} [academicYear] - Academic year
+   * @returns {Array<number>} Year groups
+   */
+  getYearGroupsForProgramme(
+    programme,
+    academicYear = getCurrentAcademicYear()
+  ) {
+    const standardYearGroups = programme.yearGroups || []
+
+    const extraYearGroups = this.getCommissionedYearGroups(
+      programme.id,
+      academicYear
+    ).flatMap((option) => CommissionedYearGroupValues[option])
+
+    const allYearGroups = new Set([...standardYearGroups, ...extraYearGroups])
+
+    return [...allYearGroups].sort((a, b) => a - b)
+  }
+
+  /**
+   * Get programmes this team can be commissioned to vaccinate extra year
+   * groups for, with the choices for the current academic year
+   *
+   * @returns {Array<CommissionedProgramme>} Commissioned programmes
+   */
+  get commissionedProgrammes() {
+    if (!this.isSAIS) {
+      return []
+    }
+
+    return Programme.findAll(this.context)
+      .filter((programme) => programme.hasCommissionableYearGroups)
+      .map(
+        (programme) =>
+          new CommissionedProgramme({
+            team: this,
+            programme,
+            academicYear: getCurrentAcademicYear()
+          })
+      )
+  }
+
+  /**
    * Get formatted values
    *
    * @returns {object} Formatted values
@@ -208,5 +299,6 @@ export class Team extends BaseModel {
 }
 
 /**
+ * @import { CommissionedYearGroupNames } from '../enums.js'
  * @import { BaseModelOptions } from './base.js'
  */

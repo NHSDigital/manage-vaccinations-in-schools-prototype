@@ -516,11 +516,17 @@ export function formatVaccineCriteria(string) {
  * @returns {string} Formatted year group
  */
 export function formatYearGroup(yearGroup) {
-  switch (true) {
-    case yearGroup === 0:
+  switch (yearGroup) {
+    case 0:
       return 'Reception'
-    case yearGroup < 0:
-      return 'Nursery'
+    case -1:
+      return 'Nursery (2nd year)'
+    case -2:
+      return 'Nursery (1st year)'
+    case -3:
+      return 'Early (2nd year)'
+    case -4:
+      return 'Early (1st year)'
     default:
       return `Year ${yearGroup}`
   }

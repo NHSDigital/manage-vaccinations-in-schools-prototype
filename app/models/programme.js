@@ -29,6 +29,7 @@ import { BaseModel } from './base.js'
  * @property {string} [sequenceDefault] - Default vaccine dose sequence
  * @property {Array<number>} [yearGroups] - All eligible year groups for this programme
  * @property {number} [targetYearGroup] - Year group for routine vaccination
+ * @property {Array<CommissionedYearGroupNames>} [commissionableYearGroups] - Extra year groups a SAIS team can be commissioned to vaccinate
  * @property {boolean} [supportsVGD] - Can children be vaccinated under a vaccine group direction for this programme?
  * @property {boolean} [isNhseSyncable] - Vaccination records can be synced
  * @property {boolean} [isTetanusVaccine] - Tetanus-toxoid containing programme
@@ -66,10 +67,20 @@ export class Programme extends BaseModel {
     this.sequenceDefault = options?.sequenceDefault
     this.yearGroups = options?.yearGroups
     this.targetYearGroup = options?.targetYearGroup
+    this.commissionableYearGroups = options?.commissionableYearGroups || []
     this.supportsVGD = options?.supportsVGD || false
     this.isNhseSyncable = options?.isNhseSyncable || false
     this.isTetanusVaccine = options?.isTetanusVaccine || false
     this.vaccine_snomeds = options?.vaccine_snomeds || []
+  }
+
+  /**
+   * Can a SAIS team be commissioned to vaccinate extra year groups?
+   *
+   * @returns {boolean} Has commissionable year groups
+   */
+  get hasCommissionableYearGroups() {
+    return this.commissionableYearGroups.length > 0
   }
 
   /**
@@ -318,6 +329,6 @@ export class Programme extends BaseModel {
 }
 
 /**
- * @import { PatientStatus } from '../enums.js'
+ * @import { CommissionedYearGroupNames, PatientStatus } from '../enums.js'
  * @import { BaseModelOptions } from './base.js'
  */
