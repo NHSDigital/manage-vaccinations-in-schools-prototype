@@ -1,45 +1,26 @@
-{% extends "_layouts/default.njk" %}
+{% extends "_layouts/team.njk" %}
 
 {% set title = __("team.show.title") + " - " + __("team.contact.title") %}
 
-{% block content %}
-  {{ super() }}
-
-  {{ heading({
-    caption: team.name,
-    text: __("team.show.title"),
-    size: "l"
+{% block settings %}
+  {{ summaryList({
+    card: {
+      heading: {
+        text: __("team.contact.summary"),
+        size: "m"
+      }
+    },
+    lastRowBorder: false,
+    rows: summaryRows(team, {
+      email: {
+        href: team.uri + "/edit/contact"
+      },
+      tel: {
+        href: team.uri + "/edit/contact"
+      },
+      privacyPolicyUrl: {
+        href: team.uri + "/edit/contact"
+      }
+    })
   }) }}
-
-  <div class="nhsuk-grid-row">
-    <div class="nhsuk-grid-column-one-quarter">
-      {{ appSectionNavigation({
-        direction: "vertical",
-        items: navigationItems
-      }) }}
-    </div>
-
-    <div class="nhsuk-grid-column-three-quarters">
-      {{ summaryList({
-        card: {
-          heading: {
-            text: __("team.contact.summary"),
-            size: "m"
-          }
-        },
-        lastRowBorder: false,
-        rows: summaryRows(team, {
-          email: {
-            href: team.uri + "/edit/contact"
-          },
-          tel: {
-            href: team.uri + "/edit/contact"
-          },
-          privacyPolicyUrl: {
-            href: team.uri + "/edit/contact"
-          }
-        })
-      }) }}
-    <div>
-  </div>
 {% endblock %}
