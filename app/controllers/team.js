@@ -15,6 +15,7 @@ export const teamController = {
     response.locals.navigationItems = [
       'contact',
       ...(team.canHaveSubteams ? ['subteams'] : []),
+      ...(team.isSAIS ? ['year-groups'] : []),
       'clinics',
       'schools',
       'sessions'

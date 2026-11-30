@@ -4006,6 +4006,16 @@ export const en = {
       title: 'Sub-teams',
       summary: 'Sub-teams'
     },
+    'year-groups': {
+      title: 'Year groups',
+      summary: 'Commissioned year groups',
+      'programme': {
+        label: 'Programme'
+      },
+      'year-groups': {
+        label: 'Year groups'
+      }
+    },
     sessions: {
       title: 'Sessions',
       school: {
