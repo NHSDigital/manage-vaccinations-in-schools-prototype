@@ -1,4 +1,4 @@
-import { CommissionedYearGroupValues } from '../enums.js'
+import { AcademicYear, CommissionedYearGroupValues } from '../enums.js'
 import { formatYearGroups } from '../utils/string.js'
 
 /**
@@ -86,6 +86,8 @@ export class CommissionedProgramme {
    */
   get formatted() {
     return {
+      academicYear: AcademicYear[this.academicYear],
+      standardYearGroups: formatYearGroups(this.programme.yearGroups),
       yearGroups: formatYearGroups(this.yearGroups)
     }
   }

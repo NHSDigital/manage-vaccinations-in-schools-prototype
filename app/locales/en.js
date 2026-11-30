@@ -4014,6 +4014,13 @@ export const en = {
       },
       'year-groups': {
         label: 'Year groups'
+      },
+      edit: {
+        title:
+          'Which extra year groups is your team commissioned to vaccinate for {{programme}}?',
+        hint: 'Your team vaccinates {{yearGroups}} for {{programme}} as standard.',
+        academicYear:
+          'Changes apply from the {{academicYear}} academic year onwards. Earlier academic years are not affected.'
       }
     },
     sessions: {

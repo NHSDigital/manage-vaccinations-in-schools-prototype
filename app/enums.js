@@ -158,7 +158,7 @@ export const ClinicType = {
  */
 export const CommissionedYearGroupNames = {
   PreSchool: 'Pre-school',
-  SixthForm: 'Years 12 and 13'
+  SixthForm: 'Sixth form'
 }
 
 /**
