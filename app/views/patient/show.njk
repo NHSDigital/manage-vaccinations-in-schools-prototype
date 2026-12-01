@@ -54,10 +54,10 @@
     }) if patient.notice }}
 
     {{ appStatus({
-      text: __("patient.hasAgedOutOfProgrammes.status", { patient: patient }),
+      text: __("patient.isPastSchoolYearGroups.status", { patient: patient }),
       icon: "warning",
       colour: "blue"
-    }) if patient.hasAgedOutOfProgrammes }}
+    }) if patient.isPastSchoolYearGroups }}
 
     {{ summaryList({
       lastRowBorder: false,
@@ -81,7 +81,7 @@
         impairments: {},
         adjustments: {},
         address: {},
-        schoolName: {},
+        schoolName: {} if not patient.isPastSchoolYearGroups else none,
         yearGroupWithRegistration: {},
         gpSurgery: {}
       })

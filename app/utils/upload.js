@@ -26,7 +26,7 @@ export function getUploadOutcome(upload, isCorrection) {
 
 /**
  * Select patients a file of this type would contain
- * Children who have aged out of programmes are not included.
+ * Children past the commissionable year groups are not included.
  *
  * @param {Upload} upload - Upload
  * @param {Array<Patient>} patients - All patients
@@ -34,7 +34,7 @@ export function getUploadOutcome(upload, isCorrection) {
  */
 export function getUploadPatients(upload, patients) {
   const eligiblePatients = patients.filter(
-    (patient) => !patient.hasAgedOutOfProgrammes
+    (patient) => !patient.isPastSchoolYearGroups
   )
 
   switch (upload.type) {

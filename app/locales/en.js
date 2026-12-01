@@ -2166,10 +2166,9 @@ export const en = {
       label: 'NHS number',
       title: 'What is the child’s NHS number?'
     },
-    hasAgedOutOfProgrammes: {
-      label: 'Aged out of programmes?',
+    isPastSchoolYearGroups: {
       status:
-        '{{patient.fullName}} is no longer eligible for school age immunisations'
+        '{{patient.fullName}} is past the year groups that teams can vaccinate'
     },
     hasMissingNhsNumber: {
       label: 'Missing NHS number'

@@ -62,6 +62,9 @@ export default {
       hint: 'including in other languages and alternative formats, including BSL and Braille'
     },
     isSeasonal: true,
+    eligibilityStartYearGroup: -2, // aged 2 on 31 August
+    eligibilityEndYearGroup: 11, // unless clinically at risk for flu
+    senEligibilityEndYearGroup: 15, // unless clinically at risk for flu
     sequence: ['1P'],
     immunocompromisedSequence: ['1P', '2P'],
     sequenceDefault: '1P',
@@ -92,7 +95,7 @@ export default {
     sequence: ['1P'],
     immunocompromisedSequence: ['1P', '2P', '3P'],
     sequenceDefault: '1P',
-    targetYearGroup: 8,
+    eligibilityStartYearGroup: 8,
     yearGroups: [8, 9, 10, 11],
     commissionableYearGroups: [CommissionedYearGroupNames.SixthForm],
     vaccine_snomeds: ['33493111000001108'],
@@ -118,7 +121,7 @@ export default {
     eligibilityEndAge: 25,
     sequence: ['1P'],
     sequenceDefault: '1P',
-    targetYearGroup: 9,
+    eligibilityStartYearGroup: 9,
     yearGroups: [9, 10, 11],
     commissionableYearGroups: [CommissionedYearGroupNames.SixthForm],
     vaccine_snomeds: ['39779611000001104'],
@@ -147,10 +150,10 @@ export default {
       url: 'https://www.gov.uk/government/publications/mmr-for-all-general-leaflet',
       hint: 'including in other languages'
     },
-    eligibilityEndAge: 99,
+    // 3 years and 4 months
+    eligibilityStartAgeInMonths: 40,
     sequence: ['1P', '2P'],
     sequenceDefault: '1P',
-    targetYearGroup: -3,
     yearGroups: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
     commissionableYearGroups: [
       CommissionedYearGroupNames.PreSchool,
@@ -176,12 +179,11 @@ export default {
       url: 'https://www.gov.uk/government/publications/a-guide-to-the-3-in-1-teenage-booster-tdipv',
       hint: 'with links to information in other languages'
     },
-    eligibilityEndAge: 99,
     sequence: ['2B'],
     sequenceDefault: '2B',
     yearGroups: [9, 10, 11],
     commissionableYearGroups: [CommissionedYearGroupNames.SixthForm],
-    targetYearGroup: 9,
+    eligibilityStartYearGroup: 9,
     supportsVGD: false, // can be enabled from 6 Dec 2026
     vaccine_snomeds: ['7374311000001101'],
     isNhseSyncable: false,

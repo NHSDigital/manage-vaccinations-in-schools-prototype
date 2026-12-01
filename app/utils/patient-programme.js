@@ -883,11 +883,8 @@ export function getVaccinationOutcome(patientProgramme) {
  * @returns {PatientStatus} Overall patient status
  */
 export function getPatientStatus(patientProgramme) {
-  // Not eligible for any school-age vaccination or this programme
-  if (
-    patientProgramme.patient.hasAgedOutOfProgrammes ||
-    patientProgramme.isNotEligibleYet
-  ) {
+  // Not eligible for this programme yet
+  if (patientProgramme.isNotEligibleYet) {
     return PatientStatus.Ineligible
   }
 

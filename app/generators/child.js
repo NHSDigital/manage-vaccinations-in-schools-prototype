@@ -189,6 +189,7 @@ export function generateChild(schools) {
     impairments,
     impairmentsOther,
     isImmunocompromised: faker.datatype.boolean(0.1),
+    isClinicallyAtRiskForFlu: faker.datatype.boolean(0.05),
     address: {
       addressLine1: faker.location.streetAddress(),
       addressLevel1: faker.location.city(),
