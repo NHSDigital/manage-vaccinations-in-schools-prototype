@@ -164,7 +164,7 @@ export default [
     name: 'St Mary’s Catholic Primary School',
     openAt: '2002-09-01',
     phase: SchoolPhase.Primary,
-    yearGroups: [1, 2, 3, 4, 5, 6],
+    yearGroups: [-2, -1, 0, 1, 2, 3, 4, 5, 6],
     addressLine1: 'Leigh Street',
     addressLine2: 'Hillfields',
     addressLevel1: 'Coventry',

@@ -98,8 +98,13 @@ export function generateChild(schools) {
   const phase = faker.helpers.arrayElement(availablePhases)
   let dob, school_id
   if (phase === 'Primary') {
-    // Primary: Reception (age 4) to Year 6 (age 10)
-    const ageOnCutOff = faker.number.int({ min: 4, max: 10 })
+    const school = faker.helpers.arrayElement(primarySchools)
+
+    // Primary: Reception (age 4) to Year 6 (age 10), plus nursery year groups
+    // (ages 2 and 3) if the school has them
+    const youngestYearGroup = Math.min(0, ...(school.yearGroups || []))
+    const yearGroup = faker.number.int({ min: youngestYearGroup, max: 6 })
+    const ageOnCutOff = yearGroup + 4
 
     // Calculate birth year
     const birthYear = getCurrentAcademicYear() - ageOnCutOff
@@ -110,7 +115,7 @@ export function generateChild(schools) {
       to: new Date(birthYear, 7, 31) // 31 August birth year
     })
 
-    school_id = faker.helpers.arrayElement(primarySchools).id
+    school_id = school.id
   } else {
     // Children generally receive adolescent vaccinations when younger
     // Note: This means flu cohorts will skew more towards younger children
@@ -160,7 +165,9 @@ export function generateChild(schools) {
 
   // Registration group
   let registrationGroup
-  const hasRegistrationGroup = school_id.startsWith('13')
+  // Nursery classes don’t have registration groups
+  const hasRegistrationGroup =
+    school_id.startsWith('13') && getYearGroup(dob) >= 0
   if (hasRegistrationGroup) {
     const yearGroup = getYearGroup(dob)
     const registrationLetter = faker.string.alpha({

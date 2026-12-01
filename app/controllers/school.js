@@ -532,6 +532,7 @@ export const schoolController = {
     return (request, response, next) => {
       const { school_id } = request.params
       const { data, referrer } = request.session
+      const { team } = response.locals
 
       // Setup wizard if not already setup
       let school = School.findOne(school_id, data.wizard)
@@ -576,12 +577,20 @@ export const schoolController = {
         ...(referrer && { back: referrer })
       }
 
-      response.locals.yearGroupItems = [...Array(14).keys()].map(
-        (yearGroup) => ({
+      // Reception to Year 13, plus any extra year groups the team is
+      // commissioned to vaccinate (such as pre-school)
+      const standardSchoolYearGroups = [...Array(14).keys()]
+      const yearGroups = new Set([
+        ...team.getYearGroupsForAllProgrammes(),
+        ...standardSchoolYearGroups
+      ])
+
+      response.locals.yearGroupItems = [...yearGroups]
+        .sort((a, b) => a - b)
+        .map((yearGroup) => ({
           text: formatYearGroup(yearGroup),
           value: yearGroup
-        })
-      )
+        }))
 
       next()
     }
