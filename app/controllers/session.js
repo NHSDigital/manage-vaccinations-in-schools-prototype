@@ -853,7 +853,7 @@ export const sessionController = {
     return (request, response, next) => {
       const { session_id, view } = request.params
       const { data, referrer } = request.session
-      const { team } = response.locals
+      const { __, team } = response.locals
 
       // Force saving of the session type before we fork based on it; avoid race condition
       if (view === 'type' && request.method === 'POST') {
@@ -983,13 +983,25 @@ export const sessionController = {
       }
 
       if (session.school_id) {
-        response.locals.yearGroupItems = getSessionYearGroups(
-          session.school_id,
-          session.presets
-        ).map((year) => ({
-          text: formatYearGroup(year),
-          value: year
-        }))
+        response.locals.yearGroupItems = [
+          {
+            label: __('session.yearGroups.all'),
+            value: 'All',
+            behaviour: 'inclusive'
+          },
+          {
+            divider: __('divider.or')
+          },
+          ...getSessionYearGroups(
+            session.school_id,
+            session.presets,
+            team,
+            session.academicYear
+          ).map((year) => ({
+            text: formatYearGroup(year),
+            value: year
+          }))
+        ]
       }
 
       next()
@@ -1095,6 +1107,10 @@ export const sessionController = {
         request.body.session.clinicType === ClinicType.DropIn
           ? false
           : team.hasClinicSessionRegistration
+    } else if (view === 'year-groups') {
+      if (request.body.session.yearGroups[0] === 'All') {
+        request.body.session.yearGroups.shift()
+      }
     } else if (view === 'protocols') {
       // To support more flexibility in the future, the VGD answer for nurses is a list of
       // programmes that needs converting into a protocol for each programme. We'll use the

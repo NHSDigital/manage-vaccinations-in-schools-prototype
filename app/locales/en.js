@@ -36,6 +36,9 @@ export const en = {
     updates:
       '{count, plural, =0 {No fields updated} one {1 field updated} other {# fields updated}}'
   },
+  divider: {
+    or: 'or'
+  },
   location: {
     name: {
       label: 'Location name',
@@ -3628,7 +3631,8 @@ export const en = {
     },
     yearGroups: {
       label: 'Year groups',
-      title: 'Which year groups do you want to invite to this session?'
+      title: 'Which year groups do you want to invite to this session?',
+      all: 'All commissioned year groups'
     },
     clinicType: {
       label: 'Clinic type',

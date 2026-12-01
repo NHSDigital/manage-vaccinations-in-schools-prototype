@@ -11,6 +11,7 @@ import {
   SessionType,
   VaccineMethod
 } from '../enums.js'
+import { Programme } from '../models.js'
 
 import { today } from './date.js'
 import i18n from './i18n.js'
@@ -101,17 +102,32 @@ export const getSessionActivityCount = (session, filters) => {
 /**
  * Get year groups based on intersection of school phase and programme
  *
+ * If a team is given, uses the year groups the team vaccinates for each
+ * programme (including any extra ones it’s commissioned for), otherwise uses
+ * each programme’s standard year groups.
+ *
  * @param {string} school_id - School ID
  * @param {Array<SessionPreset>} sessionPresets - Session presets
+ * @param {Team} [team] - Team running the session
+ * @param {number} [academicYear] - Academic year of the session
  * @returns {Array<number>} Year groups
  */
-export const getSessionYearGroups = (school_id, sessionPresets) => {
+export const getSessionYearGroups = (
+  school_id,
+  sessionPresets,
+  team,
+  academicYear
+) => {
   const programmeYearGroups = new Set()
 
   for (const preset of sessionPresets) {
     for (const programmeType of preset.programmeTypes) {
-      const programme = programmesData[programmeType]
-      for (const yearGroup of programme.yearGroups) {
+      const programme = new Programme(programmesData[programmeType])
+      const yearGroups = team
+        ? team.getYearGroupsForProgramme(programme, academicYear)
+        : programme.yearGroups
+
+      for (const yearGroup of yearGroups) {
         programmeYearGroups.add(yearGroup)
       }
     }
@@ -227,5 +243,5 @@ export const getPsdUsageText = (session, psdUsage, view) => {
 
 /**
  * @import { SessionPreset } from '../enums.js'
- * @import { Session } from '../models.js'
+ * @import { Session, Team } from '../models.js'
  */
