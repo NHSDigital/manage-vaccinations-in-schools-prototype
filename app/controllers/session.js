@@ -327,7 +327,7 @@ export const sessionController = {
     const { canBeOfferedCatchUps, option, q, programme_id, sort, yearGroup } =
       request.query
     const { data } = request.session
-    const { account, session } = response.locals
+    const { account, session, team } = response.locals
 
     const showRegistration =
       session.hasRegistration &&
@@ -587,8 +587,15 @@ export const sessionController = {
     response.locals.checkboxFilters = checkboxFilters[view]
     response.locals.radioFilters = radioFilters[view]
 
-    if (session.school) {
-      response.locals.yearGroupItems = session.yearGroups.map((yearGroup) => ({
+    // School sessions are set up for specific year groups. Clinic sessions
+    // aren’t, so use all the year groups the team vaccinates
+    const yearGroupOptions =
+      session.type === SessionType.Clinic
+        ? team.getYearGroupsForAllProgrammes(session.academicYear)
+        : session.school && session.yearGroups
+
+    if (yearGroupOptions) {
+      response.locals.yearGroupItems = yearGroupOptions.map((yearGroup) => ({
         text: formatYearGroup(yearGroup),
         value: yearGroup,
         checked: yearGroups?.includes(yearGroup) || false

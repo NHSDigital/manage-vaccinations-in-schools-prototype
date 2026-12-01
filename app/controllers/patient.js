@@ -288,11 +288,13 @@ export const patientController = {
     }))
 
     // Year group filter options
-    response.locals.yearGroupItems = [...Array(14).keys()].map((yearGroup) => ({
-      text: formatYearGroup(yearGroup),
-      value: yearGroup,
-      checked: yearGroups?.includes(yearGroup) ?? false
-    }))
+    response.locals.yearGroupItems = team
+      .getYearGroupsForAllProgrammes()
+      .map((yearGroup) => ({
+        text: formatYearGroup(yearGroup),
+        value: yearGroup,
+        checked: yearGroups?.includes(yearGroup) ?? false
+      }))
 
     // Clean up session data
     delete data.clinicStatus

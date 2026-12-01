@@ -11,6 +11,7 @@ export const reportController = {
     const { gender, yearGroup } = request.query
     const programme_id = request.query.programme_id || 'flu'
     const { data } = request.session
+    const { team } = response.locals
 
     const programmes = Programme.findAll(data)
       ?.filter((programme) => !programme.isHidden)
@@ -63,11 +64,14 @@ export const reportController = {
     }))
 
     // Year group filter options
-    response.locals.yearGroupItems = [...Array(14).keys()].map((yearGroup) => ({
-      text: formatYearGroup(yearGroup),
-      value: yearGroup,
-      checked: yearGroups?.includes(yearGroup) ?? false
-    }))
+    const programme = Programme.findOne(programme_id, data)
+    response.locals.yearGroupItems = team
+      .getYearGroupsForProgramme(programme)
+      .map((yearGroup) => ({
+        text: formatYearGroup(yearGroup),
+        value: yearGroup,
+        checked: yearGroups?.includes(yearGroup) ?? false
+      }))
 
     // Clean up session data
     delete data.gender

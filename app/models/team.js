@@ -223,6 +223,28 @@ export class Team extends BaseModel {
   }
 
   /**
+   * Get all year groups this team vaccinates for any programme in an
+   * academic year
+   *
+   * @param {number} [academicYear] - Academic year
+   * @returns {Array<number>} Year groups
+   */
+  getYearGroupsForAllProgrammes(academicYear = getCurrentAcademicYear()) {
+    const allYearGroups = new Set()
+
+    for (const programme of Programme.findAll(this.context)) {
+      for (const yearGroup of this.getYearGroupsForProgramme(
+        programme,
+        academicYear
+      )) {
+        allYearGroups.add(yearGroup)
+      }
+    }
+
+    return [...allYearGroups].sort((a, b) => a - b)
+  }
+
+  /**
    * Get programmes this team can be commissioned to vaccinate extra year
    * groups for, with the choices for the current academic year
    *
