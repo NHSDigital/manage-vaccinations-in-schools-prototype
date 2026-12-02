@@ -24,6 +24,8 @@ import { getSessionYearGroups } from '../utils/session.js'
  * @param {object} options - Options
  * @param {string} [options.clinic_id] - Clinic ID
  * @param {string} [options.school_id] - School URN
+ * @param {Team} [options.team] - SAIS team for the school, whose commissioned
+ *   year groups are used for school sessions
  * @returns {Session|undefined} Session
  */
 export function generateSession(preset, user, options) {
@@ -32,7 +34,7 @@ export function generateSession(preset, user, options) {
     return
   }
 
-  const { clinic_id, school_id } = options
+  const { clinic_id, school_id, team } = options
 
   // Generate some school sessions for flu in the previous academic year
   let academicYear = getCurrentAcademicYear()
@@ -101,8 +103,8 @@ export function generateSession(preset, user, options) {
   }
 
   let yearGroups
-  if (options.school_id) {
-    yearGroups = getSessionYearGroups(options.school_id, [preset])
+  if (school_id) {
+    yearGroups = getSessionYearGroups(school_id, [preset], team, academicYear)
   }
 
   return new Session({
@@ -128,5 +130,5 @@ export function generateSession(preset, user, options) {
 
 /**
  * @import { SessionPreset } from '../enums.js'
- * @import { User } from '../models.js'
+ * @import { Team, User } from '../models.js'
  */
