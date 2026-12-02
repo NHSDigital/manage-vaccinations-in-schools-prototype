@@ -155,10 +155,7 @@ export default {
     sequence: ['1P', '2P'],
     sequenceDefault: '1P',
     yearGroups: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
-    commissionableYearGroups: [
-      CommissionedYearGroupNames.PreSchool,
-      CommissionedYearGroupNames.SixthForm
-    ],
+    commissionableYearGroups: [CommissionedYearGroupNames.SixthForm],
     vaccine_snomeds: ['13968211000001108', '34925111000001104'],
     isNhseSyncable: true
   },
