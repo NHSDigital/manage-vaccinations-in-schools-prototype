@@ -11,7 +11,7 @@ import {
   SessionType,
   VaccineMethod
 } from '../enums.js'
-import { Programme } from '../models.js'
+import { Programme, School } from '../models.js'
 
 import { today } from './date.js'
 import i18n from './i18n.js'
@@ -104,7 +104,8 @@ export const getSessionActivityCount = (session, filters) => {
  *
  * If a team is given, uses the year groups the team vaccinates for each
  * programme (including any extra ones it’s commissioned for), otherwise uses
- * each programme’s standard year groups.
+ * each programme’s standard year groups. Either way, SEN schools also get
+ * each programme’s SEN year groups.
  *
  * @param {string} school_id - School ID
  * @param {Array<SessionPreset>} sessionPresets - Session presets
@@ -118,22 +119,32 @@ export const getSessionYearGroups = (
   team,
   academicYear
 ) => {
+  const school = new School(
+    schoolsData.find((school) => school.id === school_id)
+  )
   const programmeYearGroups = new Set()
 
   for (const preset of sessionPresets) {
     for (const programmeType of preset.programmeTypes) {
       const programme = new Programme(programmesData[programmeType])
-      const yearGroups = team
-        ? team.getYearGroupsForProgramme(programme, academicYear)
-        : programme.yearGroups
+
+      let yearGroups
+      if (team) {
+        yearGroups = team.getYearGroupsForProgramme(
+          programme,
+          academicYear,
+          school.isSen
+        )
+      } else {
+        const senYearGroups = school.isSen ? programme.senYearGroups : []
+        yearGroups = [...programme.yearGroups, ...senYearGroups]
+      }
 
       for (const yearGroup of yearGroups) {
         programmeYearGroups.add(yearGroup)
       }
     }
   }
-
-  const school = schoolsData.find((school) => school.id === school_id)
 
   return school.yearGroups.filter((yearGroup) =>
     [...programmeYearGroups].includes(yearGroup)

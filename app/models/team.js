@@ -155,6 +155,15 @@ export class Team extends BaseModel {
   }
 
   /**
+   * Does this team work with any SEN schools?
+   *
+   * @returns {boolean} Has SEN schools
+   */
+  get hasSenSchools() {
+    return this.schools.some((school) => school.isSen)
+  }
+
+  /**
    * Get SAIS team that works with a school team
    *
    * Includes schools assigned to any of this team’s subteams
@@ -202,15 +211,19 @@ export class Team extends BaseModel {
    * Get all year groups this team vaccinates for a programme in an academic
    * year: the standard SAIS year groups plus any extra commissioned ones
    *
+   * SEN schools can vaccinate in later year groups for some programmes, so
+   * callers ask for these when the year groups are for an SEN school, or for
+   * lists covering all the team’s schools when any of them are SEN schools.
+   *
    * @param {Programme} programme - Programme
    * @param {number} [academicYear] - Academic year
-   * @param {School} [school] - School the year groups are for
+   * @param {boolean} [includeSenYearGroups] - Include year groups that only SEN schools vaccinate in
    * @returns {Array<number>} Year groups
    */
   getYearGroupsForProgramme(
     programme,
     academicYear = getCurrentAcademicYear(),
-    school
+    includeSenYearGroups = false
   ) {
     // Start with the programme's standard year groups
     const standardYearGroups = programme.yearGroups || []
@@ -222,20 +235,9 @@ export class Team extends BaseModel {
       academicYear
     ).flatMap((option) => CommissionedYearGroupValues[option])
 
-    // If we're being asked in the context of a given school (i.e. for a given
-    // patient) and SEN schools vaccinate later for this programme, add those extra
-    // year groups
-    const senYearGroups = []
-    if (school?.isSen && programme.senEligibilityEndYearGroup) {
-      const lastStandardYearGroup = Math.max(...standardYearGroups)
-      for (
-        let yearGroup = lastStandardYearGroup + 1;
-        yearGroup <= programme.senEligibilityEndYearGroup;
-        yearGroup++
-      ) {
-        senYearGroups.push(yearGroup)
-      }
-    }
+    // If asked, add the year groups that only SEN schools vaccinate in for
+    // this programme (if any)
+    const senYearGroups = includeSenYearGroups ? programme.senYearGroups : []
 
     const allYearGroups = new Set([
       ...standardYearGroups,
@@ -251,15 +253,20 @@ export class Team extends BaseModel {
    * academic year
    *
    * @param {number} [academicYear] - Academic year
+   * @param {boolean} [includeSenYearGroups] - Include year groups that only SEN schools vaccinate in
    * @returns {Array<number>} Year groups
    */
-  getYearGroupsForAllProgrammes(academicYear = getCurrentAcademicYear()) {
+  getYearGroupsForAllProgrammes(
+    academicYear = getCurrentAcademicYear(),
+    includeSenYearGroups = false
+  ) {
     const allYearGroups = new Set()
 
     for (const programme of Programme.findAll(this.context)) {
       for (const yearGroup of this.getYearGroupsForProgramme(
         programme,
-        academicYear
+        academicYear,
+        includeSenYearGroups
       )) {
         allYearGroups.add(yearGroup)
       }

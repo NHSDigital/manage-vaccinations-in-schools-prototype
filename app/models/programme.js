@@ -90,6 +90,31 @@ export class Programme extends BaseModel {
   }
 
   /**
+   * Get the year groups children at SEN schools can be vaccinated in, beyond
+   * the programme’s standard ones
+   *
+   * Teams can’t choose these; they apply to every SEN school.
+   *
+   * @returns {Array<number>} SEN year groups
+   */
+  get senYearGroups() {
+    const senYearGroups = []
+
+    if (this.senEligibilityEndYearGroup) {
+      const lastStandardYearGroup = Math.max(...this.yearGroups)
+      for (
+        let yearGroup = lastStandardYearGroup + 1;
+        yearGroup <= this.senEligibilityEndYearGroup;
+        yearGroup++
+      ) {
+        senYearGroups.push(yearGroup)
+      }
+    }
+
+    return senYearGroups
+  }
+
+  /**
    * Get programme name for use in emails
    *
    * @returns {string} Programme email name

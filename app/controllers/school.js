@@ -3,7 +3,10 @@ import _ from 'lodash'
 
 import { PatientStatus } from '../enums.js'
 import { Programme, School, Team } from '../models.js'
-import { getDateValueDifference } from '../utils/date.js'
+import {
+  getCurrentAcademicYear,
+  getDateValueDifference
+} from '../utils/date.js'
 import { generateNewSiteCode } from '../utils/location.js'
 import { getResults, getPagination } from '../utils/pagination.js'
 import { saveAndRedirect } from '../utils/redirect.js'
@@ -578,10 +581,14 @@ export const schoolController = {
       }
 
       // Reception to Year 13, plus any extra year groups the team is
-      // commissioned to vaccinate (such as pre-school)
+      // commissioned to vaccinate (such as pre-school) or that SEN schools
+      // vaccinate in (if this is one)
       const standardSchoolYearGroups = [...Array(14).keys()]
       const yearGroups = new Set([
-        ...team.getYearGroupsForAllProgrammes(),
+        ...team.getYearGroupsForAllProgrammes(
+          getCurrentAcademicYear(),
+          response.locals.school.isSen
+        ),
         ...standardSchoolYearGroups
       ])
 

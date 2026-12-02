@@ -891,7 +891,11 @@ export class PatientProgramme extends BaseModel {
       this.patient.yearGroup + (this.academicYear - this.#currentAcademicYear)
 
     return team
-      .getYearGroupsForProgramme(this.programme, this.academicYear, school)
+      .getYearGroupsForProgramme(
+        this.programme,
+        this.academicYear,
+        school.isSen
+      )
       .includes(yearGroupInAcademicYear)
   }
 

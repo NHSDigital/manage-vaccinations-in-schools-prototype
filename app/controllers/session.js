@@ -588,10 +588,14 @@ export const sessionController = {
     response.locals.radioFilters = radioFilters[view]
 
     // School sessions are set up for specific year groups. Clinic sessions
-    // aren’t, so use all the year groups the team vaccinates
+    // aren’t, so use all the year groups the team vaccinates at any of its
+    // schools (i.e. taking SEN schools into account)
     const yearGroupOptions =
       session.type === SessionType.Clinic
-        ? team.getYearGroupsForAllProgrammes(session.academicYear)
+        ? team.getYearGroupsForAllProgrammes(
+            session.academicYear,
+            team.hasSenSchools
+          )
         : session.school && session.yearGroups
 
     if (yearGroupOptions) {

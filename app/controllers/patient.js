@@ -7,7 +7,11 @@ import {
   SessionType
 } from '../enums.js'
 import { Patient, PatientSession, Programme, Session, Team } from '../models.js'
-import { getDateValueDifference, today } from '../utils/date.js'
+import {
+  getCurrentAcademicYear,
+  getDateValueDifference,
+  today
+} from '../utils/date.js'
 import { getResults, getPagination } from '../utils/pagination.js'
 import { saveAndRedirect } from '../utils/redirect.js'
 import { formatYearGroup } from '../utils/string.js'
@@ -299,9 +303,12 @@ export const patientController = {
       checked: programme_ids?.includes(programme.id) ?? false
     }))
 
-    // Year group filter options
+    // Year group filter options, covering all the team’s schools
     response.locals.yearGroupItems = team
-      .getYearGroupsForAllProgrammes()
+      .getYearGroupsForAllProgrammes(
+        getCurrentAcademicYear(),
+        team.hasSenSchools
+      )
       .map((yearGroup) => ({
         text: formatYearGroup(yearGroup),
         value: yearGroup,
