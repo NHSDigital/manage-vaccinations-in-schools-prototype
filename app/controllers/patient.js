@@ -7,7 +7,11 @@ import {
   SessionType
 } from '../enums.js'
 import { Patient, PatientSession, Programme, Session, Team } from '../models.js'
-import { getDateValueDifference, today } from '../utils/date.js'
+import {
+  getCurrentAcademicYear,
+  getDateValueDifference,
+  today
+} from '../utils/date.js'
 import { getResults, getPagination } from '../utils/pagination.js'
 import { saveAndRedirect } from '../utils/redirect.js'
 import { formatYearGroup } from '../utils/string.js'
@@ -237,6 +241,14 @@ export const patientController = {
       )
     }
 
+    // Children outside the SAIS team’s cohort are hidden, unless
+    // the user chooses to show only them
+    if (option?.includes('isOutsideSaisCohort')) {
+      results = results.filter((patient) => patient.isOutsideSaisCohort)
+    } else {
+      results = results.filter((patient) => !patient.isOutsideSaisCohort)
+    }
+
     // Filter by display option
     for (const key of [
       'hasAdjustment',
@@ -287,12 +299,17 @@ export const patientController = {
       checked: programme_ids?.includes(programme.id) ?? false
     }))
 
-    // Year group filter options
-    response.locals.yearGroupItems = [...Array(14).keys()].map((yearGroup) => ({
-      text: formatYearGroup(yearGroup),
-      value: yearGroup,
-      checked: yearGroups?.includes(yearGroup) ?? false
-    }))
+    // Year group filter options, covering all the team’s schools
+    response.locals.yearGroupItems = team
+      .getYearGroupsForAllProgrammes(
+        getCurrentAcademicYear(),
+        team.hasSenSchools
+      )
+      .map((yearGroup) => ({
+        text: formatYearGroup(yearGroup),
+        value: yearGroup,
+        checked: yearGroups?.includes(yearGroup) ?? false
+      }))
 
     // Clean up session data
     delete data.clinicStatus

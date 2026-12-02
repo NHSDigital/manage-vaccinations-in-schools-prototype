@@ -51,6 +51,14 @@
     {{ appButtonGroup({
       buttons: [
         {
+          text: __("search.confirm"),
+          small: true,
+          variant: "secondary",
+          attributes: {
+            formmethod: "post"
+          }
+        },
+        {
           text: __("search.clear"),
           href: params.clear or "/reports",
           small: true,

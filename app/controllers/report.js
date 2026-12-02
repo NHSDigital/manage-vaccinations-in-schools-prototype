@@ -1,4 +1,5 @@
 import { Programme, Vaccination } from '../models.js'
+import { getCurrentAcademicYear } from '../utils/date.js'
 import { saveAndRedirect } from '../utils/redirect.js'
 import { formatYearGroup } from '../utils/string.js'
 import { getFilterParams } from '../utils/url.js'
@@ -9,8 +10,9 @@ export const reportController = {
    */
   readAll(request, response, next) {
     const { gender, yearGroup } = request.query
-    const programme_id = request.query.programme_id || 'flu'
+    const programme_id = String(request.query.programme_id || 'flu')
     const { data } = request.session
+    const { team } = response.locals
 
     const programmes = Programme.findAll(data)
       ?.filter((programme) => !programme.isHidden)
@@ -62,12 +64,19 @@ export const reportController = {
       checked: programme_id === programme.id
     }))
 
-    // Year group filter options
-    response.locals.yearGroupItems = [...Array(14).keys()].map((yearGroup) => ({
-      text: formatYearGroup(yearGroup),
-      value: yearGroup,
-      checked: yearGroups?.includes(yearGroup) ?? false
-    }))
+    // Year group filter options, covering all the team’s schools
+    const programme = Programme.findOne(programme_id, data)
+    response.locals.yearGroupItems = team
+      .getYearGroupsForProgramme(
+        programme,
+        getCurrentAcademicYear(),
+        team.hasSenSchools
+      )
+      .map((yearGroup) => ({
+        text: formatYearGroup(yearGroup),
+        value: yearGroup,
+        checked: yearGroups?.includes(yearGroup) ?? false
+      }))
 
     // Clean up session data
     delete data.gender

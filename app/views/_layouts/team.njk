@@ -1,0 +1,25 @@
+{% extends "_layouts/default.njk" %}
+
+{% block content %}
+  {{ super() }}
+
+  {{ heading({
+    caption: team.name,
+    text: __("team.show.title"),
+    size: "l"
+  }) }}
+
+  <div class="nhsuk-grid-row">
+    <div class="nhsuk-grid-column-one-quarter">
+      {{ appSectionNavigation({
+        direction: "vertical",
+        items: navigationItems
+      }) }}
+    </div>
+
+    <div class="nhsuk-grid-column-three-quarters">
+      {% block settings %}
+      {% endblock %}
+    <div>
+  </div>
+{% endblock %}

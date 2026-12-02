@@ -164,7 +164,7 @@ export default [
     name: 'St Mary’s Catholic Primary School',
     openAt: '2002-09-01',
     phase: SchoolPhase.Primary,
-    yearGroups: [1, 2, 3, 4, 5, 6],
+    yearGroups: [-2, -1, 0, 1, 2, 3, 4, 5, 6],
     addressLine1: 'Leigh Street',
     addressLine2: 'Hillfields',
     addressLevel1: 'Coventry',
@@ -435,6 +435,22 @@ export default [
     postalCode: 'CV4 7AB',
     email: 'contact@woodfield.example.sch.uk',
     team_ids: ['001']
+  },
+  // SEN school
+  {
+    id: '777790',
+    urn: '777790',
+    name: 'Willow Brook Academy',
+    openAt: '2010-09-01',
+    phase: SchoolPhase.Secondary,
+    isSen: true,
+    yearGroups: [7, 8, 9, 10, 11, 12, 13, 14, 15],
+    addressLine1: 'Holbrook Lane',
+    addressLevel1: 'Coventry',
+    postalCode: 'CV6 4DD',
+    email: 'contact@willow-brook.example.sch.uk',
+    team_ids: ['001'],
+    presetNames
   },
   // Amalgamated/merged
   {

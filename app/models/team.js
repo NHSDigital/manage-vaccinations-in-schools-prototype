@@ -1,8 +1,20 @@
 import { fakerEN_GB as faker } from '@faker-js/faker'
 import prototypeFilters from '@x-govuk/govuk-prototype-filters'
 
-import { TeamDefaults, TeamType } from '../enums.js'
-import { Clinic, School, Subteam } from '../models.js'
+import {
+  AcademicYear,
+  CommissionedYearGroupValues,
+  TeamDefaults,
+  TeamType
+} from '../enums.js'
+import {
+  Clinic,
+  CommissionedProgramme,
+  Programme,
+  School,
+  Subteam
+} from '../models.js'
+import { getCurrentAcademicYear, getLatestAcademicYear } from '../utils/date.js'
 import { stringToBoolean } from '../utils/string.js'
 
 import { BaseModel } from './base.js'
@@ -22,6 +34,7 @@ import { BaseModel } from './base.js'
  * @property {number} [clinicNasalSprayDuration] - Minutes to allocate each nasal spray
  * @property {number} [clinicInjectionDuration] - Minutes to allocate each injection
  * @property {boolean} [hasClinicSessionRegistration] - Should clinic sessions have registration
+ * @property {Record<number, Record<string, Array<CommissionedYearGroupNames>>>} [commissionedYearGroups] - Extra year groups commissioned, keyed by academic year then programme ID
  */
 
 /**
@@ -62,6 +75,7 @@ export class Team extends BaseModel {
     this.hasClinicSessionRegistration =
       stringToBoolean(options.hasClinicSessionRegistration) ??
       TeamDefaults.ClinicSessionRegistration
+    this.commissionedYearGroups = options?.commissionedYearGroups || {}
   }
 
   /**
@@ -142,6 +156,15 @@ export class Team extends BaseModel {
   }
 
   /**
+   * Does this team work with any SEN schools?
+   *
+   * @returns {boolean} Has SEN schools
+   */
+  get hasSenSchools() {
+    return this.schools.some((school) => school.isSen)
+  }
+
+  /**
    * Get SAIS team that works with a school team
    *
    * Includes schools assigned to any of this team’s subteams
@@ -152,6 +175,142 @@ export class Team extends BaseModel {
     if (!this.isSAIS) {
       return this.schools[0].team
     }
+  }
+
+  /**
+   * Get extra year groups commissioned for a programme in an academic year
+   *
+   * A team’s choices carry forward into later academic years until they are
+   * changed, so this uses the choices from the latest academic year (up to
+   * and including the one given) that has any for the programme. Changing
+   * the choices for one academic year doesn’t affect earlier ones.
+   *
+   * @param {string} programme_id - Programme ID
+   * @param {number} [academicYear] - Academic year
+   * @returns {Array<CommissionedYearGroupNames>} Commissioned year groups
+   */
+  getCommissionedYearGroups(
+    programme_id,
+    academicYear = getCurrentAcademicYear()
+  ) {
+    const academicYearsWithChoices = Object.keys(this.commissionedYearGroups)
+      .map(Number)
+      .filter((year) => year <= academicYear)
+      .filter((year) => this.commissionedYearGroups[year][programme_id])
+      .sort((a, b) => b - a)
+
+    if (academicYearsWithChoices.length === 0) {
+      return []
+    }
+
+    const latestAcademicYear = academicYearsWithChoices[0]
+
+    return this.commissionedYearGroups[latestAcademicYear][programme_id]
+  }
+
+  /**
+   * Get all year groups this team vaccinates for a programme in an academic
+   * year: the standard SAIS year groups plus any extra commissioned ones
+   *
+   * SEN schools can vaccinate in later year groups for some programmes, so
+   * callers ask for these when the year groups are for an SEN school, or for
+   * lists covering all the team’s schools when any of them are SEN schools.
+   *
+   * @param {Programme} programme - Programme
+   * @param {number} [academicYear] - Academic year
+   * @param {boolean} [includeSenYearGroups] - Include year groups that only SEN schools vaccinate in
+   * @returns {Array<number>} Year groups
+   */
+  getYearGroupsForProgramme(
+    programme,
+    academicYear = getCurrentAcademicYear(),
+    includeSenYearGroups = false
+  ) {
+    // Start with the programme's standard year groups
+    const standardYearGroups = programme.yearGroups || []
+
+    // If the team has been commissioned for extra year groups beyond the
+    // standard SAIS specification, add those
+    const extraYearGroups = this.getCommissionedYearGroups(
+      programme.id,
+      academicYear
+    ).flatMap((option) => CommissionedYearGroupValues[option])
+
+    // If asked, add the year groups that only SEN schools vaccinate in for
+    // this programme (if any)
+    const senYearGroups = includeSenYearGroups ? programme.senYearGroups : []
+
+    const allYearGroups = new Set([
+      ...standardYearGroups,
+      ...extraYearGroups,
+      ...senYearGroups
+    ])
+
+    return [...allYearGroups].sort((a, b) => a - b)
+  }
+
+  /**
+   * Get all year groups this team vaccinates for any programme in an
+   * academic year
+   *
+   * @param {number} [academicYear] - Academic year
+   * @param {boolean} [includeSenYearGroups] - Include year groups that only SEN schools vaccinate in
+   * @returns {Array<number>} Year groups
+   */
+  getYearGroupsForAllProgrammes(
+    academicYear = getCurrentAcademicYear(),
+    includeSenYearGroups = false
+  ) {
+    const allYearGroups = new Set()
+
+    for (const programme of Programme.findAll(this.context)) {
+      for (const yearGroup of this.getYearGroupsForProgramme(
+        programme,
+        academicYear,
+        includeSenYearGroups
+      )) {
+        allYearGroups.add(yearGroup)
+      }
+    }
+
+    return [...allYearGroups].sort((a, b) => a - b)
+  }
+
+  /**
+   * Get the academic year that commissioned year groups are shown and changed
+   * for
+   *
+   * This is the current academic year, or the next one once its preparation
+   * period starts on 1 August. Teams can’t change the current academic year
+   * during August.
+   *
+   * @returns {number} Academic year
+   */
+  get commissionedYearGroupsAcademicYear() {
+    return getLatestAcademicYear()
+  }
+
+  /**
+   * Get programmes this team can be commissioned to vaccinate extra year
+   * groups for, with the choices for the academic year being changed
+   *
+   * @returns {Array<CommissionedProgramme>} Commissioned programmes
+   */
+  get commissionedProgrammes() {
+    if (!this.isSAIS) {
+      return []
+    }
+
+    return Programme.findAll(this.context)
+      .filter((programme) => programme.hasCommissionableYearGroups)
+      .map(
+        (programme) =>
+          new CommissionedProgramme({
+            team: this,
+            programme,
+            academicYear: this.commissionedYearGroupsAcademicYear
+          })
+      )
   }
 
   /**
@@ -189,6 +348,8 @@ export class Team extends BaseModel {
                 this.clinicInjectionDuration,
                 'minute'
               )
+            case 'commissionedYearGroupsAcademicYear':
+              return AcademicYear[this.commissionedYearGroupsAcademicYear]
             default:
               return undefined
           }
@@ -208,5 +369,6 @@ export class Team extends BaseModel {
 }
 
 /**
+ * @import { CommissionedYearGroupNames } from '../enums.js'
  * @import { BaseModelOptions } from './base.js'
  */

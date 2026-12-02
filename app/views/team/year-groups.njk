@@ -1,0 +1,56 @@
+{% extends "_layouts/team.njk" %}
+
+{% set title = __("team.show.title") + " - " + __("team.year-groups.title") %}
+
+{% block settings %}
+  {% set programmeRows = [] %}
+  {% for commissionedProgramme in team.commissionedProgrammes %}
+    {% set programmeRows = programmeRows | push([
+      {
+        text: commissionedProgramme.programmeName
+      },
+      {
+        text: commissionedProgramme.formatted.yearGroups
+      },
+      {
+        html: appActionList(
+          {
+            items: [
+              {
+                text: __("actions.change"),
+                href: commissionedProgramme.uri
+              }
+            ]
+          })
+      }
+      ])
+    %}
+  {% endfor %}
+
+  {{ table({
+    card: {
+      heading: {
+        html: heading({
+          caption: {
+            text: __("team.year-groups.academicYear", {
+              academicYear: team.formatted.commissionedYearGroupsAcademicYear
+            }),
+            placement: "after"
+          },
+          text: __("team.year-groups.summary"),
+          level: 2,
+          size: "m"
+        })
+      }
+    },
+    id: "programmes",
+    responsive: true,
+    firstCellIsHeader: true,
+    head: [
+      { text: __("team.year-groups.programme.label") },
+      { text: __("team.year-groups.year-groups.label") },
+      { text: __("actions.label") }
+    ],
+    rows: programmeRows
+  }) }}
+{% endblock %}

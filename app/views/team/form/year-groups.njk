@@ -1,0 +1,31 @@
+{% extends "_layouts/form.njk" %}
+
+{% set programme = commissionedProgramme.programme %}
+{% set title = __("team.year-groups.edit.title", {
+  programme: programme.nameSentenceCase
+}) %}
+{% set confirmButtonText = __("form.confirm") %}
+
+{% block form %}
+  {{ checkboxes({
+    fieldset: {
+      legend: {
+        caption: team.name,
+        heading: title | safe,
+        size: "l"
+      }
+    },
+    hint: __("team.year-groups.edit.hint", {
+        programme: programme.nameSentenceCase,
+        yearGroups: commissionedProgramme.formatted.standardYearGroups
+      }) | safe,
+    items: commissionedYearGroupItems,
+    decorate: "commissionedYearGroups"
+  }) }}
+
+  {{ insetText({
+    text: __("team.year-groups.edit.academicYear", {
+      academicYear: commissionedProgramme.formatted.academicYear
+    })
+  }) }}
+{% endblock %}

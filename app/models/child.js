@@ -48,6 +48,7 @@ import { BaseModel } from './base.js'
  * @property {Array<Impairment>} [impairments] - Impairments
  * @property {string} [impairmentsOther] - Other impairment
  * @property {boolean} [isImmunocompromised] - Is immunocompromised
+ * @property {boolean} [isClinicallyAtRiskForFlu] - Is clinically at risk for flu
  * @property {object} [address] - Address
  * @property {string} [gpSurgery] - GP surgery
  * @property {number} [academicYearGroup] - Academic year group (override)
@@ -88,6 +89,9 @@ export class Child extends BaseModel {
     this.adjustments = stringToArray(options?.adjustments)
     this.impairments = stringToArray(options?.impairments)
     this.isImmunocompromised = stringToBoolean(options?.isImmunocompromised)
+    this.isClinicallyAtRiskForFlu = stringToBoolean(
+      options?.isClinicallyAtRiskForFlu
+    )
     this.address = options?.address
     this.gpSurgery = options?.gpSurgery
     this.academicYearGroup = options?.academicYearGroup || this.yearGroup
@@ -221,23 +225,27 @@ export class Child extends BaseModel {
   }
 
   /**
-   * Is the child still eligible for SAIS vaccinations?
+   * Is the child past the year groups any SAIS team can be commissioned to
+   * vaccinate?
    *
-   * @returns {boolean} Child still eligible for SAIS vaccinations
+   * True once the child is past Year 13, or Year 15 at an SEN school. This
+   * doesn’t affect which programmes they’re eligible for.
+   *
+   * @returns {boolean} Child is past commissionable year groups
    */
-  get hasAgedOutOfProgrammes() {
-    return this.age >= 18
+  get isPastSchoolYearGroups() {
+    const lastSchoolYearGroup = this.school?.isSen ? 15 : 13
+
+    return this.yearGroup > lastSchoolYearGroup
   }
 
   /**
    * Get year group
    *
-   * @returns {number|undefined} Year group, for example 8
+   * @returns {number} Year group, for example 8
    */
   get yearGroup() {
-    if (!this.hasAgedOutOfProgrammes) {
-      return this.academicYearGroup || getYearGroup(this.dob)
-    }
+    return this.academicYearGroup || getYearGroup(this.dob)
   }
 
   /**
@@ -322,17 +330,17 @@ export class Child extends BaseModel {
                 Object.values(this.address).filter(Boolean).join('<br>')
               )
             case 'yearGroup':
-              if (this.hasAgedOutOfProgrammes) return undefined
+              if (this.isPastSchoolYearGroups) return undefined
               return getFormattedYearGroup()
             case 'yearGroupWithRegistration': {
-              if (this.hasAgedOutOfProgrammes) return undefined
+              if (this.isPastSchoolYearGroups) return undefined
               const yearGroup = getFormattedYearGroup()
               return this.registrationGroup && yearGroup
                 ? `${yearGroup} (${this.registrationGroup})`
                 : yearGroup
             }
             case 'schoolName':
-              if (this.hasAgedOutOfProgrammes) return undefined
+              if (this.isPastSchoolYearGroups) return undefined
               return this?.school && this.school.name
             case 'adjustments':
               return this.adjustments && formatList(this.adjustments)

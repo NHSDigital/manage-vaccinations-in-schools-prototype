@@ -55,6 +55,8 @@
   }) %}
     {{ patientProgramme.formatted.statusWithNotes | nhsukMarkdown }}
 
+    {{ (__("patient.isClinicallyAtRiskForFlu.status", { patient: patient }) | nhsukMarkdown) if patientProgramme.programme.type == ProgrammeType.Flu and patient.isClinicallyAtRiskForFlu }}
+
     {% if patientProgramme.vaccinationsGiven.length %}
       {% set vaccinationRows = [] %}
       {% for vaccination in patientProgramme.vaccinationsGiven %}

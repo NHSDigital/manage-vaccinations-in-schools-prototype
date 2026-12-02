@@ -23,12 +23,16 @@ import { BaseModel } from './base.js'
  * @property {object} [information] - NHS.UK programme information
  * @property {object} [guidance] - GOV.UK guidance
  * @property {boolean} [isSeasonal] - Is seasonal vaccination programme
+ * @property {number} [eligibilityStartYearGroup] - Year group eligibility for programme starts
+ * @property {number} [eligibilityStartAgeInMonths] - Age (in months) eligibility for programme starts
+ * @property {number} [eligibilityEndYearGroup] - Year group after which eligibility for programme ends
+ * @property {number} [senEligibilityEndYearGroup] - Year group after which eligibility ends for children at SEN schools
  * @property {number} [eligibilityEndAge] - Age eligibility for programme ends
  * @property {Array<string>} [sequence] - Vaccine dose sequence
  * @property {Array<string>} [immunocompromisedSequence] - Vaccine dose sequence for immunocompromised patients
  * @property {string} [sequenceDefault] - Default vaccine dose sequence
  * @property {Array<number>} [yearGroups] - All eligible year groups for this programme
- * @property {number} [targetYearGroup] - Year group for routine vaccination
+ * @property {Array<CommissionedYearGroupNames>} [commissionableYearGroups] - Extra year groups a SAIS team can be commissioned to vaccinate
  * @property {boolean} [supportsVGD] - Can children be vaccinated under a vaccine group direction for this programme?
  * @property {boolean} [isNhseSyncable] - Vaccination records can be synced
  * @property {boolean} [isTetanusVaccine] - Tetanus-toxoid containing programme
@@ -60,16 +64,54 @@ export class Programme extends BaseModel {
     this.information = options?.information
     this.guidance = options?.guidance
     this.isSeasonal = options?.isSeasonal || false
+    this.eligibilityStartYearGroup = options?.eligibilityStartYearGroup
+    this.eligibilityStartAgeInMonths = options?.eligibilityStartAgeInMonths
+    this.eligibilityEndYearGroup = options?.eligibilityEndYearGroup
+    this.senEligibilityEndYearGroup = options?.senEligibilityEndYearGroup
     this.eligibilityEndAge = options?.eligibilityEndAge
     this.sequence = options?.sequence
     this.immunocompromisedSequence = options?.immunocompromisedSequence
     this.sequenceDefault = options?.sequenceDefault
     this.yearGroups = options?.yearGroups
-    this.targetYearGroup = options?.targetYearGroup
+    this.commissionableYearGroups = options?.commissionableYearGroups || []
     this.supportsVGD = options?.supportsVGD || false
     this.isNhseSyncable = options?.isNhseSyncable || false
     this.isTetanusVaccine = options?.isTetanusVaccine || false
     this.vaccine_snomeds = options?.vaccine_snomeds || []
+  }
+
+  /**
+   * Can a SAIS team be commissioned to vaccinate extra year groups?
+   *
+   * @returns {boolean} Has commissionable year groups
+   */
+  get hasCommissionableYearGroups() {
+    return this.commissionableYearGroups.length > 0
+  }
+
+  /**
+   * Get the year groups children at SEN schools can be vaccinated in, beyond
+   * the programme’s standard ones
+   *
+   * Teams can’t choose these; they apply to every SEN school.
+   *
+   * @returns {Array<number>} SEN year groups
+   */
+  get senYearGroups() {
+    const senYearGroups = []
+
+    if (this.senEligibilityEndYearGroup) {
+      const lastStandardYearGroup = Math.max(...this.yearGroups)
+      for (
+        let yearGroup = lastStandardYearGroup + 1;
+        yearGroup <= this.senEligibilityEndYearGroup;
+        yearGroup++
+      ) {
+        senYearGroups.push(yearGroup)
+      }
+    }
+
+    return senYearGroups
   }
 
   /**
@@ -318,6 +360,6 @@ export class Programme extends BaseModel {
 }
 
 /**
- * @import { PatientStatus } from '../enums.js'
+ * @import { CommissionedYearGroupNames, PatientStatus } from '../enums.js'
  * @import { BaseModelOptions } from './base.js'
  */

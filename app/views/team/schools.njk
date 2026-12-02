@@ -1,75 +1,56 @@
-{% extends "_layouts/default.njk" %}
+{% extends "_layouts/team.njk" %}
 
 {% set title = __("team.show.title") + " - " + __("team.schools.title") %}
 
-{% block content %}
-  {{ super() }}
+{% block settings %}
+  {% set schoolRows = [] %}
+  {% for school in team.schools %}
+    {% set schoolRows = schoolRows | push([
+      {
+        html: school.formatted.nameAndAddress or "Not provided"
+      },
+      {
+        html: school.formatted.id or "Not provided"
+      },
+      {
+        html: appActionList({
+          items: [
+            {
+              text: __("school.edit.label"),
+              href: school.uri + "/edit"
+            }
+          ]
+        })
+      }
+    ]) %}
+  {% endfor %}
 
-  {{ heading({
-    caption: team.name,
-    text: __("team.show.title"),
-    size: "l"
+  {{ table({
+    id: "schools",
+    responsive: true,
+    card: {
+      heading: {
+        text: __("team.schools.summary"),
+        size: "m"
+      },
+      actions: {
+        items: [
+          {
+            text: __("school.new.label"),
+            href: "/schools/new"
+          },
+          {
+            text: __("school.new-site.label"),
+            href: "/schools/new-site"
+          }
+        ]
+      }
+    },
+    head: [
+      { text: __("school.name.label") },
+      { text: __("school.urn.label") },
+      { text: __("actions.label") }
+    ],
+    rows: schoolRows
   }) }}
-
-  <div class="nhsuk-grid-row">
-    <div class="nhsuk-grid-column-one-quarter">
-      {{ appSectionNavigation({
-        direction: "vertical",
-        items: navigationItems
-      }) }}
-    </div>
-
-    <div class="nhsuk-grid-column-three-quarters">
-      {% set schoolRows = [] %}
-      {% for school in team.schools %}
-        {% set schoolRows = schoolRows | push([
-          {
-            html: school.formatted.nameAndAddress or "Not provided"
-          },
-          {
-            html: school.formatted.id or "Not provided"
-          },
-          {
-            html: appActionList({
-              items: [
-                {
-                  text: __("school.edit.label"),
-                  href: school.uri + "/edit"
-                }
-              ]
-            })
-          }
-        ]) %}
-      {% endfor %}
-
-      {{ table({
-        id: "schools",
-        responsive: true,
-        card: {
-          heading: {
-            text: __("team.schools.summary"),
-            size: "m"
-          },
-          actions: {
-            items: [
-              {
-                text: __("school.new.label"),
-                href: "/schools/new"
-              },
-              {
-                text: __("school.new-site.label"),
-                href: "/schools/new-site"
-              }
-            ]
-          }
-        },
-        head: [
-          { text: __("school.name.label") },
-          { text: __("school.urn.label") },
-          { text: __("actions.label") }
-        ],
-        rows: schoolRows
-      }) }}
-    <div>
-  </div>
 {% endblock %}

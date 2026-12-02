@@ -322,7 +322,11 @@
           {
             html: __("patient.search.hasMissingNhsNumber"),
             value: "hasMissingNhsNumber"
-          }
+          },
+          {
+            text: __("patient.search.isOutsideSaisCohort"),
+            value: "isOutsideSaisCohort"
+          } if params.showOutsideSaisCohort
         ],
         decorate: "option"
       }) }}

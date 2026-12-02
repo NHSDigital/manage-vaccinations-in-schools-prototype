@@ -98,8 +98,13 @@ export function generateChild(schools) {
   const phase = faker.helpers.arrayElement(availablePhases)
   let dob, school_id
   if (phase === 'Primary') {
-    // Primary: Reception (age 4) to Year 6 (age 10)
-    const ageOnCutOff = faker.number.int({ min: 4, max: 10 })
+    const school = faker.helpers.arrayElement(primarySchools)
+
+    // Primary: Reception (age 4) to Year 6 (age 10), plus nursery year groups
+    // (ages 2 and 3) if the school has them
+    const youngestYearGroup = Math.min(0, ...(school.yearGroups || []))
+    const yearGroup = faker.number.int({ min: youngestYearGroup, max: 6 })
+    const ageOnCutOff = yearGroup + 4
 
     // Calculate birth year
     const birthYear = getCurrentAcademicYear() - ageOnCutOff
@@ -110,18 +115,28 @@ export function generateChild(schools) {
       to: new Date(birthYear, 7, 31) // 31 August birth year
     })
 
-    school_id = faker.helpers.arrayElement(primarySchools).id
+    school_id = school.id
   } else {
-    // Children generally receive adolescent vaccinations when younger
-    // Note: This means flu cohorts will skew more towards younger children
-    const ageOnCutOff = faker.helpers.weightedArrayElement([
-      { value: 11, weight: 20 },
-      { value: 12, weight: 10 },
-      { value: 13, weight: 5 },
-      { value: 14, weight: 2 },
-      { value: 15, weight: 1 }
-      // { value: 16, weight: 1 }
-    ])
+    const school = faker.helpers.arrayElement(secondarySchools)
+
+    let ageOnCutOff
+    if (school.isSen) {
+      // SEN schools can teach up to Year 15 (age 19), so spread their children
+      // evenly across all their year groups
+      const oldestYearGroup = Math.max(...school.yearGroups)
+      ageOnCutOff = faker.number.int({ min: 11, max: oldestYearGroup + 4 })
+    } else {
+      // Children generally receive adolescent vaccinations when younger
+      // Note: This means flu cohorts will skew more towards younger children
+      ageOnCutOff = faker.helpers.weightedArrayElement([
+        { value: 11, weight: 20 },
+        { value: 12, weight: 10 },
+        { value: 13, weight: 5 },
+        { value: 14, weight: 2 },
+        { value: 15, weight: 1 }
+        // { value: 16, weight: 1 }
+      ])
+    }
 
     // Calculate birth year
     const birthYear = getCurrentAcademicYear() - ageOnCutOff
@@ -132,7 +147,7 @@ export function generateChild(schools) {
       to: new Date(birthYear, 7, 31) // 31 August birth year
     })
 
-    school_id = faker.helpers.arrayElement(secondarySchools).id
+    school_id = school.id
   }
 
   // Add examples of children who are home-educated or at an unknown school
@@ -160,7 +175,9 @@ export function generateChild(schools) {
 
   // Registration group
   let registrationGroup
-  const hasRegistrationGroup = school_id.startsWith('13')
+  // Nursery classes don’t have registration groups
+  const hasRegistrationGroup =
+    school_id.startsWith('13') && getYearGroup(dob) >= 0
   if (hasRegistrationGroup) {
     const yearGroup = getYearGroup(dob)
     const registrationLetter = faker.string.alpha({
@@ -182,6 +199,7 @@ export function generateChild(schools) {
     impairments,
     impairmentsOther,
     isImmunocompromised: faker.datatype.boolean(0.1),
+    isClinicallyAtRiskForFlu: faker.datatype.boolean(0.05),
     address: {
       addressLine1: faker.location.streetAddress(),
       addressLevel1: faker.location.city(),

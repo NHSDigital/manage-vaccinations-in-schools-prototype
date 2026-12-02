@@ -75,7 +75,7 @@
             label: "Clinic status",
             value: clinicStatusHtml
           } if clinicStatusHtml.length,
-          contactRelationships: {
+          contactRelationship: {
             value: patient.formatted.contactRelationships | highlightQuery(data.q)
           }
         })

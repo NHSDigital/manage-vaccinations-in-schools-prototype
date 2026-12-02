@@ -3,7 +3,10 @@ import _ from 'lodash'
 
 import { PatientStatus } from '../enums.js'
 import { Programme, School, Team } from '../models.js'
-import { getDateValueDifference } from '../utils/date.js'
+import {
+  getCurrentAcademicYear,
+  getDateValueDifference
+} from '../utils/date.js'
 import { generateNewSiteCode } from '../utils/location.js'
 import { getResults, getPagination } from '../utils/pagination.js'
 import { saveAndRedirect } from '../utils/redirect.js'
@@ -532,6 +535,7 @@ export const schoolController = {
     return (request, response, next) => {
       const { school_id } = request.params
       const { data, referrer } = request.session
+      const { team } = response.locals
 
       // Setup wizard if not already setup
       let school = School.findOne(school_id, data.wizard)
@@ -576,12 +580,24 @@ export const schoolController = {
         ...(referrer && { back: referrer })
       }
 
-      response.locals.yearGroupItems = [...Array(14).keys()].map(
-        (yearGroup) => ({
+      // Reception to Year 13, plus any extra year groups the team is
+      // commissioned to vaccinate (such as pre-school) or that SEN schools
+      // vaccinate in (if this is one)
+      const standardSchoolYearGroups = [...Array(14).keys()]
+      const yearGroups = new Set([
+        ...team.getYearGroupsForAllProgrammes(
+          getCurrentAcademicYear(),
+          response.locals.school.isSen
+        ),
+        ...standardSchoolYearGroups
+      ])
+
+      response.locals.yearGroupItems = [...yearGroups]
+        .sort((a, b) => a - b)
+        .map((yearGroup) => ({
           text: formatYearGroup(yearGroup),
           value: yearGroup
-        })
-      )
+        }))
 
       next()
     }

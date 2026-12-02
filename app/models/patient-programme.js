@@ -1,4 +1,4 @@
-import { addYears, isAfter, isBefore, max } from 'date-fns'
+import { addMonths, addYears, isAfter, isBefore, max, min } from 'date-fns'
 
 import activity from '../datasets/activity.js'
 import {
@@ -178,7 +178,10 @@ export class PatientProgramme extends BaseModel {
     }
 
     if (this.programme.type === ProgrammeType.Flu) {
-      return `Flu (${this.eligibilityStartAt.getFullYear()} to ${this.eligibilityEndAt.getFullYear()} season)`
+      const seasonStartAt = this.programme.getSeasonStartAt(this.academicYear)
+      const seasonEndAt = this.programme.getSeasonEndAt(this.academicYear)
+
+      return `Flu (${seasonStartAt.getFullYear()} to ${seasonEndAt.getFullYear()} season)`
     }
 
     return this.programme.name
@@ -866,14 +869,60 @@ export class PatientProgramme extends BaseModel {
   }
 
   /**
-   * Eligible for vaccination
+   * Is the child in the SAIS team’s cohort for this programme, in this
+   * programme’s academic year?
    *
-   * @returns {boolean} Eligible for vaccination
+   * The SAIS team is the one responsible for the child’s school. Its cohort
+   * is the children it proactively invites to school sessions and clinics:
+   *
+   * - children in the year groups the team vaccinates for this programme
+   * - for flu, children clinically at risk who are past those year groups
+   *
+   * @returns {boolean} Is in SAIS cohort
    */
-  get canInviteToSession() {
+  get isInSaisCohort() {
+    const school = this.patient.school
+    const team = school?.team
+
+    // Without a responsible team, there are no year groups to apply
+    if (!team) {
+      return true
+    }
+
+    const yearGroupInAcademicYear =
+      this.patient.yearGroup + (this.academicYear - this.#currentAcademicYear)
+
+    const yearGroups = team.getYearGroupsForProgramme(
+      this.programme,
+      this.academicYear,
+      school.isSen
+    )
+
+    if (yearGroups.includes(yearGroupInAcademicYear)) {
+      return true
+    }
+
+    // Children clinically at risk for flu stay in the flu cohort even after they
+    // pass the year groups the team vaccinates
+    const isFlu = this.programme.type === ProgrammeType.Flu
+    const isPastYearGroups = yearGroupInAcademicYear > Math.max(...yearGroups)
+    if (isFlu && this.patient.isClinicallyAtRiskForFlu && isPastYearGroups) {
+      return true
+    }
+
+    return false
+  }
+
+  /**
+   * Can be invited to a school session for this programme
+   *
+   * @returns {boolean} Can be invited to a school session
+   */
+  get canInviteToSchoolSession() {
     return (
       this.status !== PatientStatus.Ineligible &&
-      this.status !== PatientStatus.Vaccinated
+      this.status !== PatientStatus.Vaccinated &&
+      this.isInSaisCohort
     )
   }
 
@@ -903,8 +952,9 @@ export class PatientProgramme extends BaseModel {
       return PatientClinicStatus.Invited
     }
 
-    // Is the child at least eligible for vaccination at clinic?
-    if (this.canOfferClinicCatchup) {
+    // Is the child at least eligible for vaccination at clinic, and in a year
+    // group the team is commissioned to invite?
+    if (this.canOfferClinicCatchup && this.isInSaisCohort) {
       return PatientClinicStatus.Ready
     }
 
@@ -1049,7 +1099,58 @@ export class PatientProgramme extends BaseModel {
   }
 
   /**
+   * Get the date a patient starts a year group
+   *
+   * @param {number} yearGroup - Year group
+   * @returns {Date} 1 September of the academic year they’re in that year group
+   */
+  #getYearGroupStartAt(yearGroup) {
+    const academicYear =
+      this.#currentAcademicYear + (yearGroup - this.patient.yearGroup)
+
+    return new Date(academicYear, 8, 1)
+  }
+
+  /**
+   * Get the date a patient finishes a year group
+   *
+   * @param {number} yearGroup - Year group
+   * @returns {Date} End of 31 August of the academic year they’re in that year group
+   */
+  #getYearGroupEndAt(yearGroup) {
+    const academicYear =
+      this.#currentAcademicYear + (yearGroup - this.patient.yearGroup)
+
+    return new Date(academicYear + 1, 7, 31, 23, 59, 59)
+  }
+
+  /**
+   * Get the last year group a patient is eligible for this programme in
+   *
+   * - Children clinically at risk for flu have no upper year group for flu
+   * - Children at SEN schools can have a later upper year group
+   *
+   * @returns {number|undefined} Last eligible year group, if there is one
+   */
+  get #eligibilityEndYearGroup() {
+    const isFlu = this.programme.type === ProgrammeType.Flu
+    if (isFlu && this.patient.isClinicallyAtRiskForFlu) {
+      return
+    }
+
+    const isAtSenSchool = this.patient.school?.isSen
+    if (isAtSenSchool && this.programme.senEligibilityEndYearGroup) {
+      return this.programme.senEligibilityEndYearGroup
+    }
+
+    return this.programme.eligibilityEndYearGroup
+  }
+
+  /**
    * Date patient becomes eligible for programme
+   *
+   * Eligibility starts from a year group or an age. Seasonal programmes also
+   * start no earlier than the start of the season.
    *
    * @returns {Date|undefined} Date patient becomes eligible for programme
    */
@@ -1058,27 +1159,67 @@ export class PatientProgramme extends BaseModel {
       return
     }
 
-    if (this.programme.isSeasonal) {
-      return this.programme.getSeasonStartAt(this.academicYear)
+    const { eligibilityStartAgeInMonths, eligibilityStartYearGroup } =
+      this.programme
+
+    let startAt
+    if (eligibilityStartYearGroup !== undefined) {
+      startAt = this.#getYearGroupStartAt(eligibilityStartYearGroup)
+    } else if (eligibilityStartAgeInMonths !== undefined) {
+      startAt = addMonths(this.patient.dob, eligibilityStartAgeInMonths)
     }
 
-    let yearsUntilEligible =
-      this.programme.targetYearGroup - this.patient.yearGroup
+    if (this.programme.isSeasonal) {
+      const seasonStartAt = this.programme.getSeasonStartAt(this.academicYear)
 
-    return new Date(`${this.#currentAcademicYear + yearsUntilEligible}-09-01`)
+      return startAt ? max([startAt, seasonStartAt]) : seasonStartAt
+    }
+
+    return startAt
+  }
+
+  /**
+   * Date patient passes the programme’s year group or age limit
+   *
+   * Unlike `eligibilityEndAt`, this ignores the end of a seasonal programme.
+   *
+   * @returns {Date|undefined} Date patient ages out, if the programme has a limit
+   */
+  get #agedOutAt() {
+    const eligibilityEndYearGroup = this.#eligibilityEndYearGroup
+    const { eligibilityEndAge } = this.programme
+
+    if (eligibilityEndYearGroup !== undefined) {
+      return this.#getYearGroupEndAt(eligibilityEndYearGroup)
+    }
+
+    if (eligibilityEndAge !== undefined) {
+      return addYears(this.patient.dob, eligibilityEndAge)
+    }
   }
 
   /**
    * Date patient no longer eligible for programme
    *
-   * @returns {Date} Date patient no longer eligible for programme
+   * Eligibility ends after a year group or at an age, or never ends. Seasonal
+   * programmes also end no later than the end of the season.
+   *
+   * @returns {Date|undefined} Date patient no longer eligible for programme
    */
   get eligibilityEndAt() {
-    if (this.programme?.isSeasonal) {
-      return this.programme.getSeasonEndAt(this.academicYear)
+    if (!this.programme) {
+      return
     }
 
-    return addYears(this.patient.dob, this.programme.eligibilityEndAge)
+    const endAt = this.#agedOutAt
+
+    if (this.programme.isSeasonal) {
+      const seasonEndAt = this.programme.getSeasonEndAt(this.academicYear)
+
+      return endAt ? min([endAt, seasonEndAt]) : seasonEndAt
+    }
+
+    return endAt
   }
 
   /**
@@ -1087,6 +1228,10 @@ export class PatientProgramme extends BaseModel {
    * @returns {boolean} Is not yet eligible for programme
    */
   get isNotEligibleYet() {
+    if (!this.eligibilityStartAt) {
+      return false
+    }
+
     return isBefore(today(), this.eligibilityStartAt)
   }
 
@@ -1096,7 +1241,28 @@ export class PatientProgramme extends BaseModel {
    * @returns {boolean} Is no longer eligible for programme
    */
   get isNoLongerEligible() {
+    if (!this.eligibilityEndAt) {
+      return false
+    }
+
     return isAfter(today(), this.eligibilityEndAt)
+  }
+
+  /**
+   * Has passed the programme’s year group or age limit
+   *
+   * For example, a child past Year 11 (and not clinically at risk) for flu,
+   * or aged 25 or over for HPV. A child whose seasonal programme has ended
+   * hasn’t aged out, as they may be eligible again next season.
+   *
+   * @returns {boolean} Has aged out of programme
+   */
+  get hasAgedOut() {
+    if (!this.programme || !this.#agedOutAt) {
+      return false
+    }
+
+    return isAfter(today(), this.#agedOutAt)
   }
 
   /**
@@ -1105,11 +1271,7 @@ export class PatientProgramme extends BaseModel {
    * @returns {boolean} Ineligible for programme
    */
   get isIneligible() {
-    return (
-      this.patient?.hasAgedOutOfProgrammes ||
-      this.isNotEligibleYet ||
-      this.isNoLongerEligible
-    )
+    return this.isNotEligibleYet || this.isNoLongerEligible
   }
 
   /**
@@ -1119,7 +1281,7 @@ export class PatientProgramme extends BaseModel {
    */
   get ineligibilityStatus() {
     switch (true) {
-      case this.patient?.hasAgedOutOfProgrammes:
+      case this.hasAgedOut:
         return PatientIneligibleStatus.AgedOut
       case this.isNoLongerEligible:
         return PatientIneligibleStatus.Expired
@@ -1136,7 +1298,7 @@ export class PatientProgramme extends BaseModel {
   get ineligibilityDescription() {
     switch (this.ineligibilityStatus) {
       case PatientIneligibleStatus.AgedOut:
-        return 'Not eligible for school age immunisation'
+        return `Eligible until ${this.formatted.agedOutAt}`
       case PatientIneligibleStatus.Expired:
         return `Programme ended on ${this.formatted.eligibilityEndAt}`
       default:
@@ -2089,6 +2251,8 @@ export class PatientProgramme extends BaseModel {
               return formatDate(this.eligibilityStartAt, { dateStyle: 'long' })
             case 'eligibilityEndAt':
               return formatDate(this.eligibilityEndAt, { dateStyle: 'long' })
+            case 'agedOutAt':
+              return formatDate(this.#agedOutAt, { dateStyle: 'long' })
             case 'vaccineCriteria':
               return formatVaccineCriteria(this.vaccineCriteria)
             case 'status':

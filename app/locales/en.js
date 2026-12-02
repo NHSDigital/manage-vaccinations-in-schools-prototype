@@ -36,6 +36,9 @@ export const en = {
     updates:
       '{count, plural, =0 {No fields updated} one {1 field updated} other {# fields updated}}'
   },
+  divider: {
+    or: 'or'
+  },
   location: {
     name: {
       label: 'Location name',
@@ -2140,7 +2143,8 @@ export const en = {
       hasAdjustment: 'Children needing reasonable adjustments',
       hasImpairment: 'Children with impairments',
       hasMissingNhsNumber: 'Children missing an NHS&nbsp;number',
-      isArchived: 'Archived records'
+      isArchived: 'Archived records',
+      isOutsideSaisCohort: 'Children aged out of programmes'
     },
     archiveReason: {
       label: 'Reason archived'
@@ -2163,10 +2167,9 @@ export const en = {
       label: 'NHS number',
       title: 'What is the child’s NHS number?'
     },
-    hasAgedOutOfProgrammes: {
-      label: 'Aged out of programmes?',
+    isPastSchoolYearGroups: {
       status:
-        '{{patient.fullName}} is no longer eligible for school age immunisations'
+        '{{patient.fullName}} is past the year groups that teams can vaccinate'
     },
     hasMissingNhsNumber: {
       label: 'Missing NHS number'
@@ -2210,6 +2213,10 @@ export const en = {
     },
     impairments: {
       label: 'Impairments'
+    },
+    isClinicallyAtRiskForFlu: {
+      label: 'Clinically at risk for flu',
+      status: '{{patient.firstName}} is clinically at risk for flu.'
     },
     address: {
       label: 'Address',
@@ -3628,7 +3635,8 @@ export const en = {
     },
     yearGroups: {
       label: 'Year groups',
-      title: 'Which year groups do you want to invite to this session?'
+      title: 'Which year groups do you want to invite to this session?',
+      all: 'All commissioned year groups'
     },
     clinicType: {
       label: 'Clinic type',
@@ -4005,6 +4013,24 @@ export const en = {
     subteams: {
       title: 'Sub-teams',
       summary: 'Sub-teams'
+    },
+    'year-groups': {
+      title: 'Year groups',
+      summary: 'Commissioned year groups',
+      academicYear: '{{academicYear}} academic year',
+      'programme': {
+        label: 'Programme'
+      },
+      'year-groups': {
+        label: 'Year groups'
+      },
+      edit: {
+        title:
+          'Select any extra year groups your team is commissioned to vaccinate for {{programme}}',
+        hint: 'Your team already vaccinates {{yearGroups}} for {{programme}} as standard.',
+        academicYear:
+          'Changes apply from the {{academicYear}} academic year onwards. Earlier academic years are not affected.'
+      }
     },
     sessions: {
       title: 'Sessions',

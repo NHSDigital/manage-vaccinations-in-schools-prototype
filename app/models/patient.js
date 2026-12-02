@@ -487,6 +487,21 @@ export class Patient extends Child {
   }
 
   /**
+   * Is the child outside the SAIS team’s cohort for every programme this
+   * academic year?
+   *
+   * These children are hidden from the Children page by default, but can
+   * still be found and vaccinated.
+   *
+   * @returns {boolean} Is outside SAIS cohort
+   */
+  get isOutsideSaisCohort() {
+    return Object.values(this.programmes)
+      .filter((patientProgramme) => patientProgramme.isActive)
+      .every((patientProgramme) => !patientProgramme.isInSaisCohort)
+  }
+
+  /**
    * Get IDs of programmes for which this child can be invited to clinic
    *
    * @returns {Array<string>} Programme IDs for which child is clinic ready

@@ -344,8 +344,7 @@ export const bookIntoClinicController = {
 
     // Filter by display option
     for (const key of [
-      'agedOutOfProgrammes',
-      'archived',
+      'isArchived',
       'hasImpairment',
       'hasAdjustment',
       'hasMissingNhsNumber'
@@ -353,6 +352,10 @@ export const bookIntoClinicController = {
       if (option?.includes(key)) {
         results = results.filter((patient) => patient[key])
       }
+    }
+    // Hide archived children by default
+    if (!option?.includes('isArchived')) {
+      results = results.filter((patient) => !patient.isArchived)
     }
 
     // Toggle initial view

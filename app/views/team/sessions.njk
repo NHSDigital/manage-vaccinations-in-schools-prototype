@@ -1,66 +1,47 @@
-{% extends "_layouts/default.njk" %}
+{% extends "_layouts/team.njk" %}
 
 {% set title = __("team.show.title") + " - " + __("team.sessions.title") %}
 
-{% block content %}
-  {{ super() }}
-
-  {{ heading({
-    caption: team.name,
-    text: __("team.show.title"),
-    size: "l"
+{% block settings %}
+  {{ summaryList({
+    card: {
+      heading: {
+        text: __("team.sessions.school.defaults"),
+        size: "m"
+      }
+    },
+    lastRowBorder: false,
+    rows: summaryRows(team, {
+      sessionOpenWeeks: {
+        href: team.uri + "/edit/school-sessions"
+      },
+      sessionReminderWeeks: {
+        href: team.uri + "/edit/school-sessions"
+      },
+      hasSchoolSessionRegistration: {
+        href: team.uri + "/edit/school-sessions"
+      }
+    })
   }) }}
 
-  <div class="nhsuk-grid-row">
-    <div class="nhsuk-grid-column-one-quarter">
-      {{ appSectionNavigation({
-        direction: "vertical",
-        items: navigationItems
-      }) }}
-    </div>
-
-    <div class="nhsuk-grid-column-three-quarters">
-      {{ summaryList({
-        card: {
-          heading: {
-            text: __("team.sessions.school.defaults"),
-            size: "m"
-          }
-        },
-        lastRowBorder: false,
-        rows: summaryRows(team, {
-          sessionOpenWeeks: {
-            href: team.uri + "/edit/school-sessions"
-          },
-          sessionReminderWeeks: {
-            href: team.uri + "/edit/school-sessions"
-          },
-          hasSchoolSessionRegistration: {
-            href: team.uri + "/edit/school-sessions"
-          }
-        })
-      }) }}
-
-      {{ summaryList({
-        card: {
-          heading: {
-            text: __("team.sessions.clinic.defaults"),
-            size: "m"
-          }
-        },
-        lastRowBorder: false,
-        rows: summaryRows(team, {
-          nasalSprayDuration: {
-            href: team.uri + "/edit/clinic-sessions"
-          },
-          injectionDuration: {
-            href: team.uri + "/edit/clinic-sessions"
-          },
-          hasClinicSessionRegistration: {
-            href: team.uri + "/edit/clinic-sessions"
-          }
-        })
-      }) }}
-    <div>
-  </div>
+  {{ summaryList({
+    card: {
+      heading: {
+        text: __("team.sessions.clinic.defaults"),
+        size: "m"
+      }
+    },
+    lastRowBorder: false,
+    rows: summaryRows(team, {
+      nasalSprayDuration: {
+        href: team.uri + "/edit/clinic-sessions"
+      },
+      injectionDuration: {
+        href: team.uri + "/edit/clinic-sessions"
+      },
+      hasClinicSessionRegistration: {
+        href: team.uri + "/edit/clinic-sessions"
+      }
+    })
+  }) }}
 {% endblock %}

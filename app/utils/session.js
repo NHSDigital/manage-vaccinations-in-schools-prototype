@@ -11,6 +11,7 @@ import {
   SessionType,
   VaccineMethod
 } from '../enums.js'
+import { Programme, School } from '../models.js'
 
 import { today } from './date.js'
 import i18n from './i18n.js'
@@ -101,23 +102,49 @@ export const getSessionActivityCount = (session, filters) => {
 /**
  * Get year groups based on intersection of school phase and programme
  *
+ * If a team is given, uses the year groups the team vaccinates for each
+ * programme (including any extra ones it’s commissioned for), otherwise uses
+ * each programme’s standard year groups. Either way, SEN schools also get
+ * each programme’s SEN year groups.
+ *
  * @param {string} school_id - School ID
  * @param {Array<SessionPreset>} sessionPresets - Session presets
+ * @param {Team} [team] - Team running the session
+ * @param {number} [academicYear] - Academic year of the session
  * @returns {Array<number>} Year groups
  */
-export const getSessionYearGroups = (school_id, sessionPresets) => {
+export const getSessionYearGroups = (
+  school_id,
+  sessionPresets,
+  team,
+  academicYear
+) => {
+  const school = new School(
+    schoolsData.find((school) => school.id === school_id)
+  )
   const programmeYearGroups = new Set()
 
   for (const preset of sessionPresets) {
     for (const programmeType of preset.programmeTypes) {
-      const programme = programmesData[programmeType]
-      for (const yearGroup of programme.yearGroups) {
+      const programme = new Programme(programmesData[programmeType])
+
+      let yearGroups
+      if (team) {
+        yearGroups = team.getYearGroupsForProgramme(
+          programme,
+          academicYear,
+          school.isSen
+        )
+      } else {
+        const senYearGroups = school.isSen ? programme.senYearGroups : []
+        yearGroups = [...programme.yearGroups, ...senYearGroups]
+      }
+
+      for (const yearGroup of yearGroups) {
         programmeYearGroups.add(yearGroup)
       }
     }
   }
-
-  const school = schoolsData.find((school) => school.id === school_id)
 
   return school.yearGroups.filter((yearGroup) =>
     [...programmeYearGroups].includes(yearGroup)
@@ -227,5 +254,5 @@ export const getPsdUsageText = (session, psdUsage, view) => {
 
 /**
  * @import { SessionPreset } from '../enums.js'
- * @import { Session } from '../models.js'
+ * @import { Session, Team } from '../models.js'
  */
