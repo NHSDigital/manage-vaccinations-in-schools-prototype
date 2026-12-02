@@ -869,20 +869,22 @@ export class PatientProgramme extends BaseModel {
   }
 
   /**
-   * Is the child in a year group the responsible team is commissioned to
-   * vaccinate for this programme, in this programme’s academic year?
+   * Is the child in the SAIS team’s cohort for this programme, in this
+   * programme’s academic year?
    *
-   * The responsible team is the SAIS team for the child’s school. Children
-   * outside these year groups can still be vaccinated (for example, ad hoc),
-   * but aren’t invited to school sessions or clinics.
+   * The SAIS team is the one responsible for the child’s school. Its cohort
+   * is the children it proactively invites to school sessions and clinics:
    *
-   * @returns {boolean} Is in commissioned year groups
+   * - children in the year groups the team vaccinates for this programme
+   * - for flu, children clinically at risk who are past those year groups
+   *
+   * @returns {boolean} Is in SAIS cohort
    */
-  get isInCommissionedYearGroups() {
+  get isInSaisCohort() {
     const school = this.patient.school
     const team = school?.team
 
-    // Without a responsible team, there are no commissioned year groups to apply
+    // Without a responsible team, there are no year groups to apply
     if (!team) {
       return true
     }
@@ -890,13 +892,25 @@ export class PatientProgramme extends BaseModel {
     const yearGroupInAcademicYear =
       this.patient.yearGroup + (this.academicYear - this.#currentAcademicYear)
 
-    return team
-      .getYearGroupsForProgramme(
-        this.programme,
-        this.academicYear,
-        school.isSen
-      )
-      .includes(yearGroupInAcademicYear)
+    const yearGroups = team.getYearGroupsForProgramme(
+      this.programme,
+      this.academicYear,
+      school.isSen
+    )
+
+    if (yearGroups.includes(yearGroupInAcademicYear)) {
+      return true
+    }
+
+    // Children clinically at risk for flu stay in the flu cohort even after they
+    // pass the year groups the team vaccinates
+    const isFlu = this.programme.type === ProgrammeType.Flu
+    const isPastYearGroups = yearGroupInAcademicYear > Math.max(...yearGroups)
+    if (isFlu && this.patient.isClinicallyAtRiskForFlu && isPastYearGroups) {
+      return true
+    }
+
+    return false
   }
 
   /**
@@ -908,7 +922,7 @@ export class PatientProgramme extends BaseModel {
     return (
       this.status !== PatientStatus.Ineligible &&
       this.status !== PatientStatus.Vaccinated &&
-      this.isInCommissionedYearGroups
+      this.isInSaisCohort
     )
   }
 
@@ -940,7 +954,7 @@ export class PatientProgramme extends BaseModel {
 
     // Is the child at least eligible for vaccination at clinic, and in a year
     // group the team is commissioned to invite?
-    if (this.canOfferClinicCatchup && this.isInCommissionedYearGroups) {
+    if (this.canOfferClinicCatchup && this.isInSaisCohort) {
       return PatientClinicStatus.Ready
     }
 

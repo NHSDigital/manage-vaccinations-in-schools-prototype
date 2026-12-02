@@ -2144,7 +2144,7 @@ export const en = {
       hasImpairment: 'Children with impairments',
       hasMissingNhsNumber: 'Children missing an NHS&nbsp;number',
       isArchived: 'Archived records',
-      isOutsideCommissionedYearGroups: 'Children aged out of programmes'
+      isOutsideSaisCohort: 'Children aged out of programmes'
     },
     archiveReason: {
       label: 'Reason archived'
@@ -2213,6 +2213,10 @@ export const en = {
     },
     impairments: {
       label: 'Impairments'
+    },
+    isClinicallyAtRiskForFlu: {
+      label: 'Clinically at risk for flu',
+      status: '{{patient.firstName}} is clinically at risk for flu.'
     },
     address: {
       label: 'Address',

@@ -57,7 +57,7 @@
       text: __("patient.isPastSchoolYearGroups.status", { patient: patient }),
       icon: "warning",
       colour: "blue"
-    }) if patient.isPastSchoolYearGroups }}
+    }) if patient.isPastSchoolYearGroups and not patient.isClinicallyAtRiskForFlu }}
 
     {{ summaryList({
       lastRowBorder: false,
@@ -80,6 +80,7 @@
         gender: {},
         impairments: {},
         adjustments: {},
+        isClinicallyAtRiskForFlu: {} if patient.isClinicallyAtRiskForFlu else none,
         address: {},
         schoolName: {} if not patient.isPastSchoolYearGroups else none,
         yearGroupWithRegistration: {},

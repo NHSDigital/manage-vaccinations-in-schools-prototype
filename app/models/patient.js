@@ -487,18 +487,18 @@ export class Patient extends Child {
   }
 
   /**
-   * Is the child outside the year groups the responsible team is commissioned
-   * to vaccinate, for every programme this academic year?
+   * Is the child outside the SAIS team’s cohort for every programme this
+   * academic year?
    *
    * These children are hidden from the Children page by default, but can
    * still be found and vaccinated.
    *
-   * @returns {boolean} Is outside commissioned year groups
+   * @returns {boolean} Is outside SAIS cohort
    */
-  get isOutsideCommissionedYearGroups() {
+  get isOutsideSaisCohort() {
     return Object.values(this.programmes)
       .filter((patientProgramme) => patientProgramme.isActive)
-      .every((patientProgramme) => !patientProgramme.isInCommissionedYearGroups)
+      .every((patientProgramme) => !patientProgramme.isInSaisCohort)
   }
 
   /**

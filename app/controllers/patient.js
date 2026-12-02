@@ -241,16 +241,12 @@ export const patientController = {
       )
     }
 
-    // Children outside the team’s commissioned year groups are hidden, unless
+    // Children outside the SAIS team’s cohort are hidden, unless
     // the user chooses to show only them
-    if (option?.includes('isOutsideCommissionedYearGroups')) {
-      results = results.filter(
-        (patient) => patient.isOutsideCommissionedYearGroups
-      )
+    if (option?.includes('isOutsideSaisCohort')) {
+      results = results.filter((patient) => patient.isOutsideSaisCohort)
     } else {
-      results = results.filter(
-        (patient) => !patient.isOutsideCommissionedYearGroups
-      )
+      results = results.filter((patient) => !patient.isOutsideSaisCohort)
     }
 
     // Filter by display option
