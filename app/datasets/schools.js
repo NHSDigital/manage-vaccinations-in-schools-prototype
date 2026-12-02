@@ -436,6 +436,22 @@ export default [
     email: 'contact@woodfield.example.sch.uk',
     team_ids: ['001']
   },
+  // SEN school
+  {
+    id: '777790',
+    urn: '777790',
+    name: 'Willow Brook Academy',
+    openAt: '2010-09-01',
+    phase: SchoolPhase.Secondary,
+    isSen: true,
+    yearGroups: [7, 8, 9, 10, 11, 12, 13, 14, 15],
+    addressLine1: 'Holbrook Lane',
+    addressLevel1: 'Coventry',
+    postalCode: 'CV6 4DD',
+    email: 'contact@willow-brook.example.sch.uk',
+    team_ids: ['001'],
+    presetNames
+  },
   // Amalgamated/merged
   {
     id: '103708',
