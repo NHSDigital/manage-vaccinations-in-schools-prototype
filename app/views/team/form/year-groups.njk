@@ -11,16 +11,14 @@
     fieldset: {
       legend: {
         caption: team.name,
-        heading: title,
+        heading: title | safe,
         size: "l"
       }
     },
-    hint: {
-      text: __("team.year-groups.edit.hint", {
+    hint: __("team.year-groups.edit.hint", {
         programme: programme.nameSentenceCase,
         yearGroups: commissionedProgramme.formatted.standardYearGroups
-      })
-    },
+      }) | safe,
     items: commissionedYearGroupItems,
     decorate: "commissionedYearGroups"
   }) }}

@@ -30,8 +30,17 @@
   {{ table({
     card: {
       heading: {
-        text: __("team.year-groups.summary"),
-        size: "m"
+        html: heading({
+          caption: {
+            text: __("team.year-groups.academicYear", {
+              academicYear: team.formatted.commissionedYearGroupsAcademicYear
+            }),
+            placement: "after"
+          },
+          text: __("team.year-groups.summary"),
+          level: 2,
+          size: "m"
+        })
       }
     },
     id: "programmes",

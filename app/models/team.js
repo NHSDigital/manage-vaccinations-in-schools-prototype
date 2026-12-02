@@ -2,6 +2,7 @@ import { fakerEN_GB as faker } from '@faker-js/faker'
 import prototypeFilters from '@x-govuk/govuk-prototype-filters'
 
 import {
+  AcademicYear,
   CommissionedYearGroupValues,
   TeamDefaults,
   TeamType
@@ -13,7 +14,7 @@ import {
   School,
   Subteam
 } from '../models.js'
-import { getCurrentAcademicYear } from '../utils/date.js'
+import { getCurrentAcademicYear, getLatestAcademicYear } from '../utils/date.js'
 import { stringToBoolean } from '../utils/string.js'
 
 import { BaseModel } from './base.js'
@@ -276,8 +277,22 @@ export class Team extends BaseModel {
   }
 
   /**
+   * Get the academic year that commissioned year groups are shown and changed
+   * for
+   *
+   * This is the current academic year, or the next one once its preparation
+   * period starts on 1 August. Teams can’t change the current academic year
+   * during August.
+   *
+   * @returns {number} Academic year
+   */
+  get commissionedYearGroupsAcademicYear() {
+    return getLatestAcademicYear()
+  }
+
+  /**
    * Get programmes this team can be commissioned to vaccinate extra year
-   * groups for, with the choices for the current academic year
+   * groups for, with the choices for the academic year being changed
    *
    * @returns {Array<CommissionedProgramme>} Commissioned programmes
    */
@@ -293,7 +308,7 @@ export class Team extends BaseModel {
           new CommissionedProgramme({
             team: this,
             programme,
-            academicYear: getCurrentAcademicYear()
+            academicYear: this.commissionedYearGroupsAcademicYear
           })
       )
   }
@@ -333,6 +348,8 @@ export class Team extends BaseModel {
                 this.clinicInjectionDuration,
                 'minute'
               )
+            case 'commissionedYearGroupsAcademicYear':
+              return AcademicYear[this.commissionedYearGroupsAcademicYear]
             default:
               return undefined
           }

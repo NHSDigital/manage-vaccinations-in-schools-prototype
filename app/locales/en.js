@@ -4013,6 +4013,7 @@ export const en = {
     'year-groups': {
       title: 'Year groups',
       summary: 'Commissioned year groups',
+      academicYear: '{{academicYear}} academic year',
       'programme': {
         label: 'Programme'
       },
