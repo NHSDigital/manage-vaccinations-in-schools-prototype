@@ -487,6 +487,21 @@ export class Patient extends Child {
   }
 
   /**
+   * Is the child outside the year groups the responsible team is commissioned
+   * to vaccinate, for every programme this academic year?
+   *
+   * These children are hidden from the Children page by default, but can
+   * still be found and vaccinated.
+   *
+   * @returns {boolean} Is outside commissioned year groups
+   */
+  get isOutsideCommissionedYearGroups() {
+    return Object.values(this.programmes)
+      .filter((patientProgramme) => patientProgramme.isActive)
+      .every((patientProgramme) => !patientProgramme.isInCommissionedYearGroups)
+  }
+
+  /**
    * Get IDs of programmes for which this child can be invited to clinic
    *
    * @returns {Array<string>} Programme IDs for which child is clinic ready

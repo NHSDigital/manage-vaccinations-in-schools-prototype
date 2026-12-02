@@ -869,14 +869,42 @@ export class PatientProgramme extends BaseModel {
   }
 
   /**
-   * Eligible for vaccination
+   * Is the child in a year group the responsible team is commissioned to
+   * vaccinate for this programme, in this programme’s academic year?
    *
-   * @returns {boolean} Eligible for vaccination
+   * The responsible team is the SAIS team for the child’s school. Children
+   * outside these year groups can still be vaccinated (for example, ad hoc),
+   * but aren’t invited to school sessions or clinics.
+   *
+   * @returns {boolean} Is in commissioned year groups
    */
-  get canInviteToSession() {
+  get isInCommissionedYearGroups() {
+    const school = this.patient.school
+    const team = school?.team
+
+    // Without a responsible team, there are no commissioned year groups to apply
+    if (!team) {
+      return true
+    }
+
+    const yearGroupInAcademicYear =
+      this.patient.yearGroup + (this.academicYear - this.#currentAcademicYear)
+
+    return team
+      .getYearGroupsForProgramme(this.programme, this.academicYear, school)
+      .includes(yearGroupInAcademicYear)
+  }
+
+  /**
+   * Can be invited to a school session for this programme
+   *
+   * @returns {boolean} Can be invited to a school session
+   */
+  get canInviteToSchoolSession() {
     return (
       this.status !== PatientStatus.Ineligible &&
-      this.status !== PatientStatus.Vaccinated
+      this.status !== PatientStatus.Vaccinated &&
+      this.isInCommissionedYearGroups
     )
   }
 
@@ -906,8 +934,9 @@ export class PatientProgramme extends BaseModel {
       return PatientClinicStatus.Invited
     }
 
-    // Is the child at least eligible for vaccination at clinic?
-    if (this.canOfferClinicCatchup) {
+    // Is the child at least eligible for vaccination at clinic, and in a year
+    // group the team is commissioned to invite?
+    if (this.canOfferClinicCatchup && this.isInCommissionedYearGroups) {
       return PatientClinicStatus.Ready
     }
 

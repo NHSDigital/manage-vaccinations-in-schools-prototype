@@ -237,6 +237,18 @@ export const patientController = {
       )
     }
 
+    // Children outside the team’s commissioned year groups are hidden, unless
+    // the user chooses to show only them
+    if (option?.includes('isOutsideCommissionedYearGroups')) {
+      results = results.filter(
+        (patient) => patient.isOutsideCommissionedYearGroups
+      )
+    } else {
+      results = results.filter(
+        (patient) => !patient.isOutsideCommissionedYearGroups
+      )
+    }
+
     // Filter by display option
     for (const key of [
       'hasAdjustment',

@@ -344,7 +344,6 @@ export const bookIntoClinicController = {
 
     // Filter by display option
     for (const key of [
-      'agedOutOfProgrammes',
       'archived',
       'hasImpairment',
       'hasAdjustment',

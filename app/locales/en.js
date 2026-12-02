@@ -2143,7 +2143,8 @@ export const en = {
       hasAdjustment: 'Children needing reasonable adjustments',
       hasImpairment: 'Children with impairments',
       hasMissingNhsNumber: 'Children missing an NHS&nbsp;number',
-      isArchived: 'Archived records'
+      isArchived: 'Archived records',
+      isOutsideCommissionedYearGroups: 'Children aged out of programmes'
     },
     archiveReason: {
       label: 'Reason archived'

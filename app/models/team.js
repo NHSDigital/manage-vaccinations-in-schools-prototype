@@ -204,20 +204,44 @@ export class Team extends BaseModel {
    *
    * @param {Programme} programme - Programme
    * @param {number} [academicYear] - Academic year
+   * @param {School} [school] - School the year groups are for
    * @returns {Array<number>} Year groups
    */
   getYearGroupsForProgramme(
     programme,
-    academicYear = getCurrentAcademicYear()
+    academicYear = getCurrentAcademicYear(),
+    school
   ) {
+    // Start with the programme's standard year groups
     const standardYearGroups = programme.yearGroups || []
 
+    // If the team has been commissioned for extra year groups beyond the
+    // standard SAIS specification, add those
     const extraYearGroups = this.getCommissionedYearGroups(
       programme.id,
       academicYear
     ).flatMap((option) => CommissionedYearGroupValues[option])
 
-    const allYearGroups = new Set([...standardYearGroups, ...extraYearGroups])
+    // If we're being asked in the context of a given school (i.e. for a given
+    // patient) and SEN schools vaccinate later for this programme, add those extra
+    // year groups
+    const senYearGroups = []
+    if (school?.isSen && programme.senEligibilityEndYearGroup) {
+      const lastStandardYearGroup = Math.max(...standardYearGroups)
+      for (
+        let yearGroup = lastStandardYearGroup + 1;
+        yearGroup <= programme.senEligibilityEndYearGroup;
+        yearGroup++
+      ) {
+        senYearGroups.push(yearGroup)
+      }
+    }
+
+    const allYearGroups = new Set([
+      ...standardYearGroups,
+      ...extraYearGroups,
+      ...senYearGroups
+    ])
 
     return [...allYearGroups].sort((a, b) => a - b)
   }

@@ -233,7 +233,7 @@ export class School extends Location {
    */
   patientsToInviteToSession(programmeId) {
     return this.patients.filter(
-      (patient) => patient.programmes[programmeId].canInviteToSession
+      (patient) => patient.programmes[programmeId].canInviteToSchoolSession
     )
   }
 
