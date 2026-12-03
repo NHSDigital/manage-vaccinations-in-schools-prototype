@@ -320,16 +320,37 @@ export function getHealthAnswersDescription(replies, session) {
  * @returns {string} Consent status description
  */
 export function getConsentStatusDescription(patientProgramme) {
-  if (patientProgramme.patient?.canSelfConsent) {
-    return `${patientProgramme.patient.firstName} is old enough to self-consent.`
+  const { patient } = patientProgramme
+  const session = patientProgramme.lastPatientSession?.session
+  const allReplies = patientProgramme.repliesCountingTowardsConsent ?? []
+
+  // A young person’s own response overrides any from their parents, so only
+  // describe theirs. Parents’ responses are still listed on the page
+  const selfConsentReply = allReplies.find(
+    ({ hasSelfConsent }) => hasSelfConsent
+  )
+  const replies = selfConsentReply ? [selfConsentReply] : allReplies
+  const hasResponses = replies.length > 0
+
+  // Until the young person responds, the key point is that they can, unless
+  // their parents have already given consent
+  const isWaitingForSelfConsent =
+    patient?.canSelfConsent &&
+    !selfConsentReply &&
+    !patientProgramme.consentGiven
+  if (isWaitingForSelfConsent) {
+    return `${patient.firstName} is old enough to self-consent.`
   }
 
-  if (!patientProgramme.patient?.hasContactDetails) {
+  // Without any responses, explain why there aren’t any yet
+  if (!hasResponses && !patient?.hasContactDetails) {
     return 'There are no contact details for this child.'
   }
 
-  const session = patientProgramme.lastPatientSession?.session
-  const replies = patientProgramme.repliesCountingTowardsConsent ?? []
+  if (!hasResponses && session?.consentWindow === ConsentWindow.Opening) {
+    return session.formatted.consentWindowSentence
+  }
+
   const relationshipsOf = (repliesToName) =>
     filters.formatList(
       repliesToName.map((reply) => reply.relationship || 'Parent or guardian')
@@ -339,13 +360,9 @@ export function getConsentStatusDescription(patientProgramme) {
   const confirmedRefusers = refusers.filter(
     (reply) => reply.hasConfirmedRefusal
   )
-  const contactNames = filters.formatList(
+  const followUpNames = filters.formatList(
     patientProgramme.contactsRequestingFollowUp
   )
-
-  if (session?.consentWindow === ConsentWindow.Opening) {
-    return session?.formatted.consentWindowSentence
-  }
 
   switch (patientProgramme.consent) {
     case ConsentStatus.NoResponse:
@@ -358,7 +375,7 @@ export function getConsentStatusDescription(patientProgramme) {
     case ConsentStatus.Inconsistent:
       return 'You can only vaccinate if all respondents give consent.'
     case ConsentStatus.Declined:
-      return `${contactNames} would like to speak to a member of the team about other options for their child’s vaccination.`
+      return `${followUpNames} would like to speak to a member of the team about other options for their child’s vaccination.`
     case ConsentStatus.Given:
     case ConsentStatus.GivenForAlternativeInjection:
     case ConsentStatus.GivenForIntranasal:
