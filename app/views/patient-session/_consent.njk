@@ -7,7 +7,7 @@
       text: reply.fullNameAndRelationship,
       caption: {
         text:
-          ("Phone: " + phoneNumbers | join(", ")) if phoneNumbers.length else ("Email: " + emailAddresses | join(", ")),
+          ("Phone: " + phoneNumbers | join(", ")) if phoneNumbers.length else (("Email: " + emailAddresses | join(", ")) if emailAddresses.length else "No contact details"),
         placement: "end"
       },
       level: 4
