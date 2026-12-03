@@ -105,7 +105,7 @@ export function getConsentStatus(patientProgramme) {
   const { programme } = patientProgramme
 
   // If patient is 16+, assume consent given
-  if (patientProgramme.patient.isPost16) {
+  if (patientProgramme.patient.canSelfConsent) {
     return ConsentStatus.Given
   }
 
@@ -325,6 +325,14 @@ export function getHealthAnswersDescription(replies, session) {
  * @returns {string} Consent status description
  */
 export function getConsentStatusDescription(patientProgramme) {
+  if (patientProgramme.patient?.canSelfConsent) {
+    return `${patientProgramme.patient.firstName} is old enough to self-consent.`
+  }
+
+  if (!patientProgramme.patient?.hasContactDetails) {
+    return 'There are no contact details for this child.'
+  }
+
   const session = patientProgramme.lastPatientSession?.session
   const replies = patientProgramme.repliesCountingTowardsConsent ?? []
   const relationshipsOf = (repliesToName) =>
@@ -339,14 +347,6 @@ export function getConsentStatusDescription(patientProgramme) {
   const contactNames = filters.formatList(
     patientProgramme.contactsRequestingFollowUp
   )
-
-  if (patientProgramme.patient?.isPost16) {
-    return `${patientProgramme.patient.firstName} is old enough to self-consent.`
-  }
-
-  if (!patientProgramme.patient?.hasContactDetails) {
-    return 'There are no contact details for this child.'
-  }
 
   if (session?.consentWindow === ConsentWindow.Opening) {
     return session?.formatted.consentWindowSentence
@@ -406,7 +406,7 @@ export function getConsentRequestNeeds(patientProgramme, session) {
 
   const requestedAt = session.consentOpenAt
 
-  if (patientProgramme.patient?.isPost16) {
+  if (!patientProgramme.shouldRequestParentalConsentForSession(session)) {
     return {
       shouldRequest: false,
       reason: ConsentRequestReason.SelfConsent
@@ -483,7 +483,7 @@ function canSendConsentMessages(patientProgramme, session) {
     session.consentWindow === ConsentWindow.Open &&
     !session.isActive &&
     patient.hasContactDetails &&
-    !patient.isPost16 &&
+    patientProgramme.shouldRequestParentalConsentForSession(session) &&
     !patientProgramme.isVaccinated
   )
 }
@@ -803,7 +803,9 @@ export function getScreenStatus(patientProgramme) {
 export function getScreenStatusDescription(patientProgramme) {
   const triageNote = patientProgramme.triageNotes.at(-1)
   const user = triageNote?.createdBy || { fullName: 'Jane Joy' }
-  const person = patientProgramme.patient.isPost16 ? 'child' : 'parent'
+  const person = patientProgramme.patient.canSelfConsent
+    ? 'young person'
+    : 'parent'
 
   // Without consent, there are no current health answers to triage
   if (!patientProgramme.consentGiven) {
@@ -1010,7 +1012,7 @@ export function getPatientSchoolStatus(patientProgramme) {
  * @returns {PatientConsentStatus|undefined} Patient consent status
  */
 export function getPatientConsentStatus(patientProgramme) {
-  if (patientProgramme.patient?.isPost16) {
+  if (patientProgramme.patient?.canSelfConsent) {
     return PatientConsentStatus.SelfConsent
   }
 
