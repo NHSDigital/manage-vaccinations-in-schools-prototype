@@ -74,7 +74,7 @@
   {% endif %}
 
   {# Record a new consent response #}
-  {% if not patientProgramme.isVaccinated and not patientProgramme.patient.isPost16 %}
+  {% if not patientProgramme.isVaccinated %}
     <div class="app-action-link-with-description">
       {{ actionLink({
         text: __("reply.new.title"),

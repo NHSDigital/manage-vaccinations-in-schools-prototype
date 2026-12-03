@@ -288,6 +288,29 @@ export class PatientProgramme extends BaseModel {
   }
 
   /**
+   * Should consent requests for a session go to the child’s parents?
+   *
+   * Parents aren’t asked if the child can consent for themselves, unless the
+   * child is in Year 11 or below in the session’s academic year. Schools
+   * prefer teams to still ask parents of 16+ children in Year 11, so parents
+   * don’t feel they weren’t given a say.
+   *
+   * @param {Session} session - Session
+   * @returns {boolean} Parents should be asked for consent
+   */
+  shouldRequestParentalConsentForSession(session) {
+    if (!this.patient.canSelfConsent) {
+      return true
+    }
+
+    const yearGroupInSessionAcademicYear = this.#getYearGroupInAcademicYear(
+      session.academicYear
+    )
+
+    return yearGroupInSessionAcademicYear <= 11
+  }
+
+  /**
    * Describe whether consent requests and reminders for a school session will
    * be (or were) sent, and to whom
    *
@@ -869,6 +892,18 @@ export class PatientProgramme extends BaseModel {
   }
 
   /**
+   * Get the patient’s year group in a given academic year
+   *
+   * For example, a child in Year 12 now was in Year 11 last academic year
+   *
+   * @param {number} academicYear - Academic year, for example 2025
+   * @returns {number} Year group in that academic year
+   */
+  #getYearGroupInAcademicYear(academicYear) {
+    return this.patient.yearGroup + (academicYear - this.#currentAcademicYear)
+  }
+
+  /**
    * Is the child in the SAIS team’s cohort for this programme, in this
    * programme’s academic year?
    *
@@ -889,8 +924,9 @@ export class PatientProgramme extends BaseModel {
       return true
     }
 
-    const yearGroupInAcademicYear =
-      this.patient.yearGroup + (this.academicYear - this.#currentAcademicYear)
+    const yearGroupInAcademicYear = this.#getYearGroupInAcademicYear(
+      this.academicYear
+    )
 
     const yearGroups = team.getYearGroupsForProgramme(
       this.programme,

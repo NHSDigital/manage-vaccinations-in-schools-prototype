@@ -216,12 +216,21 @@ export class Child extends BaseModel {
 
   /**
    * Is the child aged 16 or over?
-   * Children over the age of 16 can self-consent
    *
    * @returns {boolean} Child is aged 16 or over
    */
   get isPost16() {
     return this.age >= 16
+  }
+
+  /**
+   * Can the child or young person self-consent?
+   * Note: in SEN schools, parental consent is still used for 16+
+   *
+   * @returns {boolean} Child can self-consent
+   */
+  get canSelfConsent() {
+    return this.isPost16 && !this.school?.isSen
   }
 
   /**
