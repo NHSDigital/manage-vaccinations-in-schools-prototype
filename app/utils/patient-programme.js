@@ -104,11 +104,6 @@ export function getConfirmedConsentStatus(reply, programme) {
 export function getConsentStatus(patientProgramme) {
   const { programme } = patientProgramme
 
-  // If patient is 16+, assume consent given
-  if (patientProgramme.patient.canSelfConsent) {
-    return ConsentStatus.Given
-  }
-
   // Get valid replies
   const validReplies = Object.values(patientProgramme.validReplies)
 
