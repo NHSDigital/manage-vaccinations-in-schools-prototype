@@ -1849,6 +1849,21 @@ export const en = {
       title: 'Home'
     }
   },
+  instruction: {
+    createdBy: {
+      label: 'Added by'
+    },
+    createdAt: {
+      label: 'Date added'
+    },
+    method: {
+      label: 'How it was added'
+    },
+    note: {
+      label: 'Triage note',
+      none: 'None'
+    }
+  },
   interchange: {
     label: 'Manage data',
     list: {

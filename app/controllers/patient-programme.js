@@ -1,4 +1,4 @@
-import { SessionType, VaccinationOutcome } from '../enums.js'
+import { InstructionMethod, SessionType, VaccinationOutcome } from '../enums.js'
 import {
   PatientProgramme,
   Patient,
@@ -178,7 +178,9 @@ export const patientProgrammeController = {
     if (isPsdRequestedInTriage(triage)) {
       patientProgramme.giveInstruction({
         createdBy_uid: account.uid,
-        programme_id: patientProgramme.programme.id
+        programme_id: patientProgramme.programme.id,
+        method: InstructionMethod.Triage,
+        note: triage.note
       })
     }
 

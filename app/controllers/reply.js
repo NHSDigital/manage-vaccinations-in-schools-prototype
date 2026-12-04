@@ -4,6 +4,7 @@ import {
   ContactSource,
   ContactType,
   GillickCompetent,
+  InstructionMethod,
   RelationshipType,
   ReplyDecision,
   ReplyMethod,
@@ -142,7 +143,9 @@ export const replyController = {
         if (isPsdRequestedInTriage(triage)) {
           patientProgramme.giveInstruction({
             createdBy_uid: account.uid,
-            programme_id: patientProgramme.programme_id
+            programme_id: patientProgramme.programme_id,
+            method: InstructionMethod.Triage,
+            note: data?.wizard?.triage?.note ?? triage.note
           })
         }
 

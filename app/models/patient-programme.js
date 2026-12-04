@@ -1312,9 +1312,11 @@ export class PatientProgramme extends BaseModel {
    * @returns {Instruction|undefined} PSD instruction
    */
   get instruction() {
-    return this.patient?.instructions.find(
+    const instruction = this.patient?.instructions.find(
       (instruction) => instruction.programme_id === this.programme_id
     )
+
+    return instruction && new Instruction(instruction, this.context)
   }
 
   /**

@@ -5,6 +5,7 @@ import _ from 'lodash'
 import {
   AcademicYear,
   ClinicType,
+  InstructionMethod,
   InstructionStatus,
   PatientSchoolStatus,
   PatientStatus,
@@ -1326,7 +1327,8 @@ export const sessionController = {
     for (const patientSession of patientsToInstruct) {
       patientSession.patientProgramme.giveInstruction({
         createdBy_uid: account.uid,
-        programme_id: patientSession.programme.id
+        programme_id: patientSession.programme.id,
+        method: InstructionMethod.Bulk
       })
 
       PatientSession.update(patientSession.uuid, patientSession, data)

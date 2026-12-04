@@ -375,6 +375,15 @@ export const Impairment = {
  * @readonly
  * @enum {string}
  */
+export const InstructionMethod = {
+  Triage: 'During triage',
+  Bulk: 'With other PSDs for the session'
+}
+
+/**
+ * @readonly
+ * @enum {string}
+ */
 export const InstructionStatus = {
   Given: 'PSD added',
   Needed: 'PSD not added'

@@ -1,7 +1,24 @@
-{{ card({
+{% set instruction = patientSession.patientProgramme.instruction %}
+
+{% call card({
   heading: {
     text: __("patientSession.instructionStatus.title"),
     size: "m"
-  },
-  description: patientSession.patientProgramme.instructionStatus
-}) }}
+  }
+}) %}
+  {# Description #}
+  {{ patientSession.patientProgramme.formatted.instructionStatus | nhsukMarkdown }}
+
+  {# Who added the PSD, when and how #}
+  {{ summaryList({
+    lastRowBorder: false,
+    rows: summaryRows(instruction, {
+      createdBy: {},
+      createdAt: {},
+      method: {},
+      note: {
+        value: instruction.formatted.note or __("instruction.note.none")
+      } if instruction.wasAddedDuringTriage else none
+    })
+  }) }}
+{% endcall %}
