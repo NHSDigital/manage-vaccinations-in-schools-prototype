@@ -2297,10 +2297,20 @@ export class PatientProgramme extends BaseModel {
               )
             case 'instructionStatus': {
               const status = this.instructionStatus
+
+              let note
+              if (status === InstructionStatus.Needed) {
+                note = this.status
+              } else if (this.programme.type === ProgrammeType.Flu) {
+                // A flu PSD only lets an HCA give the child the vaccine they’re due,
+                // so say which method that is
+                note = `${this.vaccine.method} only`
+              }
+
               return formatProgrammeStatus(
                 this.programme,
                 getInstructionStatusProperties(status),
-                status === InstructionStatus.Needed ? this.status : undefined
+                note
               )
             }
             default:

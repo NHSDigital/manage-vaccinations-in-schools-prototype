@@ -125,9 +125,9 @@ export const patientSessionController = {
       patientProgramme.canRecordAlternativeVaccine
 
     const view = request.path.split('/').at(-1)
-    const isCurrent = (view) =>
+    const isCurrent = (view, siblingPatientSession) =>
       !['appointment', 'events'].includes(view) &&
-      patientSession.programme_id === programme_id
+      siblingPatientSession.programme_id === programme_id
     response.locals.navigationItems = [
       ...(session.type === SessionType.Clinic
         ? [
@@ -139,11 +139,14 @@ export const patientSessionController = {
             }
           ]
         : []),
-      ...patientSession.siblingPatientSessions.map((patientSession) => ({
-        ...(patientSession.patientProgramme.isVaccinated && { icon: 'tick' }),
-        text: patientSession.programme.name,
-        href: !isCurrent(view) && patientSession.uri,
-        current: isCurrent(view)
+      ...patientSession.siblingPatientSessions.map((siblingPatientSession) => ({
+        ...(siblingPatientSession.patientProgramme.isVaccinated && {
+          icon: 'tick'
+        }),
+        text: siblingPatientSession.programme.name,
+        href:
+          !isCurrent(view, siblingPatientSession) && siblingPatientSession.uri,
+        current: isCurrent(view, siblingPatientSession)
       })),
       {
         text: __('patientSession.events.title'),

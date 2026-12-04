@@ -9,6 +9,7 @@ import {
   InstructionStatus,
   PatientConsentStatus,
   PatientRefusedStatus,
+  PatientStatus,
   PsdUsage,
   VaccinationProtocol
 } from './enums.js'
@@ -501,7 +502,12 @@ export default () => {
         view: 'instructions',
         key: 'instructionStatus',
         value: InstructionStatus.Needed,
-        ...(account.canPrescribe && { action: 'give-instructions' })
+        ...(account.canPrescribe && { action: 'give-instructions' }),
+        // Count the same children as the PSDs tab and bulk add: those who are due
+        // vaccination and covered by the session’s PSD settings
+        getCount: () => session.activity.giveInstructions,
+        // Link to a list of those same children
+        extraParams: { status: PatientStatus.Due }
       },
       record: {
         view: 'record',
@@ -511,7 +517,15 @@ export default () => {
       }
     }
 
-    const { key, value, view, action, showProgrammes } = activities[activity]
+    const {
+      key,
+      value,
+      view,
+      action,
+      showProgrammes,
+      getCount,
+      extraParams = {}
+    } = activities[activity]
 
     let totalCount = 0
     const links = []
@@ -541,10 +555,11 @@ export default () => {
     } else {
       const filters = [{ [key]: value }]
 
-      const params = new URLSearchParams()
-      params.append(key, value)
+      const params = new URLSearchParams({ [key]: value, ...extraParams })
 
-      const count = getSessionActivityCount(session, filters)
+      const count = getCount
+        ? getCount()
+        : getSessionActivityCount(session, filters)
       totalCount += count
 
       const label = __mf(`session.activity.${activity}.count`, { count })
