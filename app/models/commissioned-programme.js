@@ -1,5 +1,5 @@
 import { AcademicYear, CommissionedYearGroupValues } from '../enums.js'
-import { formatYearGroups } from '../utils/string.js'
+import { formatYearGroup, formatYearGroups } from '../utils/string.js'
 
 /**
  * @typedef {object} CommissionedProgrammeOptions
@@ -85,9 +85,15 @@ export class CommissionedProgramme {
    * @returns {object} Formatted values
    */
   get formatted() {
+    const { senYearGroups } = this.programme
+
     return {
       academicYear: AcademicYear[this.academicYear],
       standardYearGroups: formatYearGroups(this.programme.yearGroups),
+      lastSenYearGroup:
+        senYearGroups.length > 0
+          ? formatYearGroup(Math.max(...senYearGroups))
+          : undefined,
       yearGroups: formatYearGroups(this.yearGroups)
     }
   }

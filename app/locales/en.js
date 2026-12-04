@@ -4043,6 +4043,8 @@ export const en = {
         title:
           'Select any extra year groups your team is commissioned to vaccinate for {{programme}}',
         hint: 'Your team already vaccinates {{yearGroups}} for {{programme}} as standard.',
+        hintWithSen:
+          'Your team already vaccinates {{yearGroups}} for {{programme}} as standard (and up to {{lastSenYearGroup}} in SEN schools).',
         academicYear:
           'Changes apply from the {{academicYear}} academic year onwards. Earlier academic years are not affected.'
       }

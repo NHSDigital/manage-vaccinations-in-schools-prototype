@@ -15,9 +15,10 @@
         size: "l"
       }
     },
-    hint: __("team.year-groups.edit.hint", {
+    hint: __("team.year-groups.edit.hintWithSen" if commissionedProgramme.formatted.lastSenYearGroup else "team.year-groups.edit.hint", {
         programme: programme.nameSentenceCase,
-        yearGroups: commissionedProgramme.formatted.standardYearGroups
+        yearGroups: commissionedProgramme.formatted.standardYearGroups,
+        lastSenYearGroup: commissionedProgramme.formatted.lastSenYearGroup
       }) | safe,
     items: commissionedYearGroupItems,
     decorate: "commissionedYearGroups"
