@@ -17,7 +17,8 @@ import {
   SessionPresets,
   SessionStatus,
   SessionType,
-  VaccinationProtocol
+  VaccinationProtocol,
+  VaccineMethod
 } from '../enums.js'
 import {
   Clinic,
@@ -1285,9 +1286,17 @@ export const sessionController = {
       'id'
     ).sort((a, b) => a.name.localeCompare(b.name))
 
+    // If PSDs only cover the flu nasal spray, say so, as children who can only
+    // have the injection won’t get one
+    const getProgrammeNameForPsds = (programme) =>
+      programme.type === ProgrammeType.Flu &&
+      session.psdUsage === PsdUsage.NasalFluOnly
+        ? `${programme.nameSentenceCase} (${VaccineMethod.Intranasal.toLowerCase()})`
+        : programme.nameSentenceCase
+
     // Break down the number of patients ready for a PSD by each programme
     response.locals.patientsByProgramme = programmes.map((programme) => ({
-      programmeName: programme.nameSentenceCase,
+      programmeName: getProgrammeNameForPsds(programme),
       count: patientSessions.filter(
         ({ programme_id }) => programme_id === programme.id
       ).length
