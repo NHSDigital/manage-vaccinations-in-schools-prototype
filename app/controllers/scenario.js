@@ -61,10 +61,12 @@ function getResearchSessionLinks(scenarios, tag, researchSession) {
 
   for (const scenario of scenarios) {
     for (const link of scenario.links) {
-      const researchTag = link.researchTags?.find(
+      // A link can be tagged more than once for the same research session, to
+      // use it for more than one task
+      const researchTags = (link.researchTags || []).filter(
         (researchTag) => researchTag.tag === tag
       )
-      if (researchTag) {
+      for (const researchTag of researchTags) {
         links.push({
           label: researchTag.label || link.label,
           href: link.href
