@@ -15,6 +15,7 @@ import {
 } from '/nhsuk-frontend/nhsuk-frontend.min.js'
 
 import { Autocomplete } from './components/autocomplete.js'
+import { SectionNavigation } from './components/section-navigation.js'
 import { Sticky } from './components/sticky.js'
 import { AddAnotherComponent } from './custom-elements/add-another.js'
 
@@ -30,6 +31,7 @@ document.addEventListener('DOMContentLoaded', () => {
   createAll(ErrorSummary)
   createAll(FileUpload)
   createAll(Header)
+  createAll(SectionNavigation)
   createAll(Sticky)
   createAll(Radios)
   createAll(NotificationBanner)
