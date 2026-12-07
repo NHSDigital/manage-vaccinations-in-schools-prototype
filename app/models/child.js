@@ -224,16 +224,6 @@ export class Child extends BaseModel {
   }
 
   /**
-   * Can the child or young person self-consent?
-   * Note: in SEN schools, parental consent is still used for 16+
-   *
-   * @returns {boolean} Child can self-consent
-   */
-  get canSelfConsent() {
-    return this.isPost16 && !this.school?.isSen
-  }
-
-  /**
    * Is the child past the year groups any SAIS team can be commissioned to
    * vaccinate?
    *

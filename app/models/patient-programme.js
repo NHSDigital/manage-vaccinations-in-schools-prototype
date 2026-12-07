@@ -288,26 +288,43 @@ export class PatientProgramme extends BaseModel {
   }
 
   /**
-   * Should consent requests for a session go to the child’s parents?
-   *
-   * Parents aren’t asked if the child can consent for themselves, unless the
-   * child is in Year 11 or below in the session’s academic year. Schools
-   * prefer teams to still ask parents of 16+ children in Year 11, so parents
-   * don’t feel they weren’t given a say.
+   * Is/was consent for the given session sought from the child’s parents?
    *
    * @param {Session} session - Session
-   * @returns {boolean} Parents should be asked for consent
+   * @returns {boolean} Consent is sought from parents
    */
-  shouldRequestParentalConsentForSession(session) {
-    if (!this.patient.canSelfConsent) {
-      return true
-    }
+  usesParentalConsentForSession(session) {
+    return this.#usesParentalConsentInAcademicYear(session.academicYear)
+  }
 
-    const yearGroupInSessionAcademicYear = this.#getYearGroupInAcademicYear(
-      session.academicYear
-    )
+  /**
+   * Is consent in this programme’s academic year requested from the child’s
+   * parents?
+   *
+   * @returns {boolean} Consent is sought from parents
+   */
+  get usesParentalConsent() {
+    return this.#usesParentalConsentInAcademicYear(this.academicYear)
+  }
 
-    return yearGroupInSessionAcademicYear <= 11
+  /**
+   * Is consent in an academic year sought from the child’s parents?
+   *
+   * Legally, a young person can consent for themselves from age 16, but we
+   * still ask parents for consent if the child is in Year 11 or below, aged
+   * under 16 or at a SEN school. Schools prefer teams to still ask parents of
+   * 16+ children in Year 11, so parents don’t feel they weren’t given a say.
+   *
+   * @param {number} academicYear - Academic year, for example 2025
+   * @returns {boolean} Consent is sought from parents
+   */
+  #usesParentalConsentInAcademicYear(academicYear) {
+    const isInYear11OrBelow =
+      this.#getYearGroupInAcademicYear(academicYear) <= 11
+    const isUnder16 = !this.patient.isPost16
+    const isAtSenSchool = Boolean(this.patient.school?.isSen)
+
+    return isInYear11OrBelow || isUnder16 || isAtSenSchool
   }
 
   /**

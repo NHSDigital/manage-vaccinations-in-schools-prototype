@@ -335,7 +335,7 @@ export function getConsentStatusDescription(patientProgramme) {
   // Until the young person responds, the key point is that they can, unless
   // their parents have already given consent
   const isWaitingForSelfConsent =
-    patient?.canSelfConsent &&
+    !patientProgramme.usesParentalConsent &&
     !selfConsentReply &&
     !patientProgramme.consentGiven
   if (isWaitingForSelfConsent) {
@@ -418,7 +418,7 @@ export function getConsentRequestNeeds(patientProgramme, session) {
 
   const requestedAt = session.consentOpenAt
 
-  if (!patientProgramme.shouldRequestParentalConsentForSession(session)) {
+  if (!patientProgramme.usesParentalConsentForSession(session)) {
     return {
       shouldRequest: false,
       reason: ConsentRequestReason.SelfConsent
@@ -495,7 +495,7 @@ function canSendConsentMessages(patientProgramme, session) {
     session.consentWindow === ConsentWindow.Open &&
     !session.isActive &&
     patient.hasContactDetails &&
-    patientProgramme.shouldRequestParentalConsentForSession(session) &&
+    patientProgramme.usesParentalConsentForSession(session) &&
     !patientProgramme.isVaccinated
   )
 }
@@ -815,9 +815,9 @@ export function getScreenStatus(patientProgramme) {
 export function getScreenStatusDescription(patientProgramme) {
   const triageNote = patientProgramme.triageNotes.at(-1)
   const user = triageNote?.createdBy || { fullName: 'Jane Joy' }
-  const person = patientProgramme.patient.canSelfConsent
-    ? 'young person'
-    : 'parent'
+  const person = patientProgramme.usesParentalConsent
+    ? 'parent'
+    : 'young person'
 
   // Without consent, there are no current health answers to triage
   if (!patientProgramme.consentGiven) {
@@ -1024,7 +1024,7 @@ export function getPatientSchoolStatus(patientProgramme) {
  * @returns {PatientConsentStatus|undefined} Patient consent status
  */
 export function getPatientConsentStatus(patientProgramme) {
-  if (patientProgramme.patient?.canSelfConsent) {
+  if (!patientProgramme.usesParentalConsent) {
     return PatientConsentStatus.SelfConsent
   }
 
