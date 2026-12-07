@@ -960,7 +960,10 @@ export function getPatientStatus(patientProgramme) {
       return PatientStatus.Refused
 
     default:
-      return PatientStatus.Consent
+      // Without consent from parents, only the young person’s own consent counts
+      return patientProgramme.usesParentalConsent
+        ? PatientStatus.Consent
+        : PatientStatus.SelfConsent
   }
 }
 
@@ -995,6 +998,9 @@ export function getPatientStatusDescription(patientProgramme) {
     case PatientStatus.Consent:
       // Don’t show full consent description as it’s shown directly below
       return `${patientProgramme.patientConsent}.`
+    case PatientStatus.SelfConsent:
+      // Placeholder until the content is designed
+      return `${patientProgramme.patient?.firstName}’s parents will not be asked for consent.`
   }
 }
 
@@ -1006,8 +1012,10 @@ export function getPatientStatusDescription(patientProgramme) {
  */
 export function getPatientSchoolStatus(patientProgramme) {
   switch (patientProgramme.status) {
+    // Young people who can self-consent give their consent at the session
     case PatientStatus.Due:
     case PatientStatus.Triage:
+    case PatientStatus.SelfConsent:
       return PatientSchoolStatus.Ready
     case PatientStatus.Consent:
       return PatientSchoolStatus.NoResponse
@@ -1023,10 +1031,6 @@ export function getPatientSchoolStatus(patientProgramme) {
  * @returns {PatientConsentStatus|undefined} Patient consent status
  */
 export function getPatientConsentStatus(patientProgramme) {
-  if (!patientProgramme.usesParentalConsent) {
-    return PatientConsentStatus.SelfConsent
-  }
-
   if (!patientProgramme.patient?.hasContactDetails) {
     return PatientConsentStatus.NoDetails
   }

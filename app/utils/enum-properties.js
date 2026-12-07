@@ -48,6 +48,7 @@ const PATIENT_SCHOOL_STATUS_COLOURS = {
 const PATIENT_STATUS_COLOURS = {
   [PatientStatus.Ineligible]: 'grey',
   [PatientStatus.Consent]: 'blue',
+  [PatientStatus.SelfConsent]: 'blue',
   [PatientStatus.Triage]: 'blue',
   [PatientStatus.Refused]: 'orange',
   [PatientStatus.Deferred]: 'red',

@@ -249,7 +249,9 @@ export const patientSessionController = {
 
     if (
       register === RegistrationStatus.Absent &&
-      patientSession.patientProgramme.status !== PatientStatus.Consent
+      ![PatientStatus.Consent, PatientStatus.SelfConsent].includes(
+        patientSession.patientProgramme.status
+      )
     ) {
       // Record vaccination outcome as absent if safe to vaccinate
       const programme = Programme.findOne(session.programme_ids[0], data)
