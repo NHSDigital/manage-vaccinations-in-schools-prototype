@@ -73,14 +73,15 @@
     {{ patientProgramme.consentDescription | nhsukMarkdown }}
   {% endif %}
 
-  {# Record a new consent response #}
+  {# Record a new consent response, only from the young person if parents aren’t asked #}
+  {% set isSelfConsentOnly = not patientProgramme.usesParentalConsent %}
   {% if not patientProgramme.isVaccinated %}
     <div class="app-action-link-with-description">
       {{ actionLink({
-        text: __("reply.new.title"),
+        text: __("reply.new.selfConsent.title", { patient: patientProgramme.patient }) if isSelfConsentOnly else __("reply.new.title"),
         href: patientProgramme.uri + "/replies/new?session_id=" + session.id + "&referrer=" + referrer
       }) }}
-      {{ __("reply.new.description") | nhsukMarkdown }}
+      {{ (__("reply.new.selfConsent.description", { patient: patientProgramme.patient }) if isSelfConsentOnly else __("reply.new.description")) | nhsukMarkdown }}
     </div>
   {% endif %}
 
