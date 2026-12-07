@@ -186,6 +186,9 @@
           } if data.status == PatientStatus.Consent
         },
         {
+          label: PatientStatus.SelfConsent
+        },
+        {
           label: PatientStatus.Refused,
           conditional: {
             html: checkboxes({

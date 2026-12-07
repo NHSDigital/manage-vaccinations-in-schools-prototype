@@ -1044,6 +1044,7 @@ export class PatientProgramme extends BaseModel {
       case PatientStatus.Ineligible:
         return false
       case PatientStatus.Consent:
+      case PatientStatus.SelfConsent:
       case PatientStatus.Triage:
       case PatientStatus.Due:
         return true
