@@ -1643,42 +1643,67 @@ export class PatientProgramme extends BaseModel {
     const countingUuids = this.repliesCountingTowardsConsent.map(
       ({ uuid }) => uuid
     )
+    const ignoredUuids = this.ignoredParentalReplies.map(({ uuid }) => uuid)
 
     return (this.replies ?? []).filter(
       (reply) =>
         reply.decision !== ReplyDecision.NoResponse &&
-        !countingUuids.includes(reply.uuid)
+        !countingUuids.includes(reply.uuid) &&
+        !ignoredUuids.includes(reply.uuid)
     )
   }
 
   /**
+   * Get responses from parents (or anyone else other than the young person)
+   * that don’t count towards consent, because consent isn’t sought from
+   * parents, newest first
+   *
+   * They’re still valid, but only the young person’s own responses count
+   *
+   * @returns {Array<Reply>} Ignored parental responses
+   */
+  get ignoredParentalReplies() {
+    if (this.usesParentalConsent) {
+      return []
+    }
+
+    return (this.replies ?? []).filter(({ hasSelfConsent }) => !hasSelfConsent)
+  }
+
+  /**
    * Get current responses, newest first: valid ones, other than those that
-   * have been superseded
+   * have been superseded or are from parents who aren’t asked for consent
    *
    * @returns {Array<Reply>} Current responses
    */
   get currentReplies() {
     const supersededUuids = this.supersededReplies.map(({ uuid }) => uuid)
+    const ignoredUuids = this.ignoredParentalReplies.map(({ uuid }) => uuid)
 
     return (this.replies ?? []).filter(
-      (reply) => !supersededUuids.includes(reply.uuid)
+      (reply) =>
+        !supersededUuids.includes(reply.uuid) &&
+        !ignoredUuids.includes(reply.uuid)
     )
   }
 
   /**
    * Get previous responses that no longer count towards consent, because they
-   * were invalidated, have expired or have been superseded, newest first
+   * were invalidated, have expired, have been superseded or are from parents
+   * who aren’t asked for consent, newest first
    *
    * @returns {Array<Reply>} Previous responses
    */
   get previousReplies() {
     const supersededUuids = this.supersededReplies.map(({ uuid }) => uuid)
+    const ignoredUuids = this.ignoredParentalReplies.map(({ uuid }) => uuid)
 
     return (this.#allDeliveredReplies ?? []).filter(
       (reply) =>
         reply.isInvalidated ||
         reply.hasExpired ||
-        supersededUuids.includes(reply.uuid)
+        supersededUuids.includes(reply.uuid) ||
+        ignoredUuids.includes(reply.uuid)
     )
   }
 
@@ -1703,11 +1728,16 @@ export class PatientProgramme extends BaseModel {
    * each respondent, and ignoring any that say nothing about consent, so they
    * can’t conflict with a response that does
    *
+   * If consent isn’t sought from parents, only the young person’s own
+   * responses count
+   *
    * @returns {Array<Reply>} Responses, newest first
    */
   get repliesCountingTowardsConsent() {
+    const ignoredUuids = this.ignoredParentalReplies.map(({ uuid }) => uuid)
     const repliesWithDecision = (this.replies ?? []).filter(
-      ({ decision }) => decision !== ReplyDecision.NoResponse
+      ({ decision, uuid }) =>
+        decision !== ReplyDecision.NoResponse && !ignoredUuids.includes(uuid)
     )
 
     return getLatestReplyFromEachRespondent(repliesWithDecision)

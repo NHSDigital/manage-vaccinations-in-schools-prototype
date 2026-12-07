@@ -324,20 +324,19 @@ export function getConsentStatusDescription(patientProgramme) {
   const session = patientProgramme.lastPatientSession?.session
   const allReplies = patientProgramme.repliesCountingTowardsConsent ?? []
 
-  // A young person’s own response overrides any from their parents, so only
-  // describe theirs. Parents’ responses are still listed on the page
+  // A young person’s own response (after a Gillick assessment) overrides any
+  // from their parents, so only describe theirs. Parents’ responses are still
+  // listed on the page
   const selfConsentReply = allReplies.find(
     ({ hasSelfConsent }) => hasSelfConsent
   )
   const replies = selfConsentReply ? [selfConsentReply] : allReplies
   const hasResponses = replies.length > 0
 
-  // Until the young person responds, the key point is that they can, unless
-  // their parents have already given consent
+  // If parents aren’t asked, only the young person’s own response counts, so
+  // until they respond, the key point is that they can
   const isWaitingForSelfConsent =
-    !patientProgramme.usesParentalConsent &&
-    !selfConsentReply &&
-    !patientProgramme.consentGiven
+    !patientProgramme.usesParentalConsent && !hasResponses
   if (isWaitingForSelfConsent) {
     return `${patient.firstName} is old enough to self-consent.`
   }

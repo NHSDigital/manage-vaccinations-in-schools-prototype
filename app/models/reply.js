@@ -432,6 +432,18 @@ export class Reply extends BaseModel {
   }
 
   /**
+   * Is this a parent’s response that doesn’t count towards consent, because
+   * consent isn’t sought from parents?
+   *
+   * @returns {boolean} Is an ignored parental response
+   */
+  get isIgnoredParentalReply() {
+    const ignoredReplies = this.patientProgramme?.ignoredParentalReplies ?? []
+
+    return ignoredReplies.some(({ uuid }) => uuid === this.uuid)
+  }
+
+  /**
    * Is consent response expiring soon i.e. within 30 days?
    *
    * @returns {boolean} True if consent response expires soon, false otherwise
@@ -703,6 +715,15 @@ export class Reply extends BaseModel {
                   html: `<s>${this.decision}</s>`
                 }),
                 'Expired',
+                false
+              )
+            } else if (this.isIgnoredParentalReply) {
+              decisionStatus = formatWithSecondaryText(
+                formatTag({
+                  colour: 'grey',
+                  html: `<s>${this.decision}</s>`
+                }),
+                'Can self-consent',
                 false
               )
             } else if (this.isSuperseded) {
