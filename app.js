@@ -29,7 +29,7 @@ const prototype = await NHSPrototypeKit.init({
     plugins: [
       sassPlugin({
         embedded: true,
-        loadPaths: config.modulePaths,
+        loadPaths: [config.appPath, ...config.modulePaths],
         quietDeps: true,
         sourceMap: true,
         sourceMapIncludeSources: true,
