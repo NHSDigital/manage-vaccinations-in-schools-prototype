@@ -73,7 +73,7 @@ export const patientSessionController = {
         session.isActive &&
         !vaccinated &&
         !patientProgramme.consentGiven &&
-        patientProgramme.shouldRequestParentalConsentForSession(session),
+        patientProgramme.usesParentalConsentForSession(session),
       // Perform triage
       canTriage: account.isRegisteredNurse,
       // Patient needs triage

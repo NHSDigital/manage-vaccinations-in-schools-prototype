@@ -540,7 +540,7 @@ export const PatientSchoolStatus = {
  * @enum {string}
  */
 export const PatientConsentStatus = {
-  SelfConsent: 'Can self-consent (16+)',
+  SelfConsent: 'Can self-consent',
   NotScheduled: 'No request scheduled',
   Scheduled: 'Request scheduled',
   NoDetails: 'No contact details',

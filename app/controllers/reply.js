@@ -95,7 +95,7 @@ export const replyController = {
         programme_id,
         session_id,
         createdBy_uid: account.uid,
-        hasSelfConsent: patientProgramme?.patient?.canSelfConsent
+        hasSelfConsent: !patientProgramme.usesParentalConsent
       },
       data
     )
@@ -103,7 +103,7 @@ export const replyController = {
     const reply = new Reply(createdReply, data)
 
     let next
-    if (patientProgramme?.patient?.canSelfConsent) {
+    if (!patientProgramme.usesParentalConsent) {
       next = `${reply.uri}/new/decision`
     } else {
       next = `${reply.uri}/new/respondent`
@@ -272,7 +272,7 @@ export const replyController = {
         !data.reply?.contactRelationship?.tel
 
       const usedGillick =
-        reply?.hasSelfConsent && !patientProgramme.patient.canSelfConsent
+        reply?.hasSelfConsent && patientProgramme.usesParentalConsent
 
       const journey = {
         [`/`]: {},
