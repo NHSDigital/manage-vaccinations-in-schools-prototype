@@ -338,7 +338,7 @@ export function getConsentStatusDescription(patientProgramme) {
   const isWaitingForSelfConsent =
     !patientProgramme.usesParentalConsent && !hasResponses
   if (isWaitingForSelfConsent) {
-    return `${patient.firstName} is old enough to self-consent.`
+    return `Mavis will not ask ${patient.firstName}’s parents for consent.`
   }
 
   // Without any responses, explain why there aren’t any yet
@@ -999,8 +999,7 @@ export function getPatientStatusDescription(patientProgramme) {
       // Don’t show full consent description as it’s shown directly below
       return `${patientProgramme.patientConsent}.`
     case PatientStatus.SelfConsent:
-      // Placeholder until the content is designed
-      return `${patientProgramme.patient?.firstName}’s parents will not be asked for consent.`
+      return `${patientProgramme.patient?.firstName} is old enough to self-consent.`
   }
 }
 

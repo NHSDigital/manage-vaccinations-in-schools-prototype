@@ -2835,6 +2835,11 @@ export const en = {
       title: 'Record a new consent response',
       description:
         'Recording a new consent from the same parent will override the previous one',
+      selfConsent: {
+        title: 'Record a new consent response from {{patient.firstName}}',
+        description:
+          'Only record a response if {{patient.firstName}} has capacity to consent for themselves'
+      },
       'check-answers': {
         title: 'Check and confirm'
       },
