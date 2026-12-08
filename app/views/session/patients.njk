@@ -7,6 +7,9 @@
 {% set caption = session.formatted.date
    + (" – " + session.formatted.yearGroups if session.type === SessionType.School)
 %}
+{% if account.isSchoolUser and view == "patients" %}
+  {% set view = "patientsSchoolUser" %}
+{% endif %}
 
 {% block content %}
   {% if (view == "record") and not session.isActive %}
@@ -26,10 +29,10 @@
           clear: session.uri + "/" + view,
           checkboxFilters: checkboxFilters,
           radioFilters: radioFilters,
+          hideAdvancedFilters: account.isSchoolUser,
           hideClinicStatuses: true,
           hidePatientIneligibleStatus: true,
           hideProgrammeStatuses: account.isSchoolUser,
-          showSchoolStatuses: account.isSchoolUser,
           showAdditionalProgrammes: session.type === SessionType.Clinic and (session.isPlanned or session.isActive) and view === 'patients',
           view: view
         }) }}
@@ -53,8 +56,6 @@
 
         {% if data.status and data.status != "none" %}
           {% set title = __("session." + view + ".label") + ": " + data.status %}
-        {% elif data.schoolStatus and data.schoolStatus != "none" %}
-          {% set title = __("session.patientsSchoolUser.label") + ": " + data.schoolStatus %}
         {% else %}
           {% set title = __("session." + view + ".title") %}
         {% endif %}

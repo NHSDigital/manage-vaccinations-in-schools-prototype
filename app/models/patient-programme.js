@@ -2292,7 +2292,7 @@ export class PatientProgramme extends BaseModel {
               return formatProgrammeStatus(
                 this.programme,
                 getPatientSchoolStatusProperties(this.schoolStatus),
-                this.schoolStatus === PatientSchoolStatus.Ready &&
+                this.schoolStatus === PatientSchoolStatus.Due &&
                   this.consentGivenDate
                   ? `Consent given ${formatDate(this.consentGivenDate, { dateStyle: 'long' })}`
                   : undefined

@@ -40,7 +40,7 @@ const PATIENT_CLINIC_STATUS_COLOURS = {
 }
 
 const PATIENT_SCHOOL_STATUS_COLOURS = {
-  [PatientSchoolStatus.Ready]: 'green',
+  [PatientSchoolStatus.Due]: 'green',
   [PatientSchoolStatus.NoResponse]: 'orange',
   [PatientSchoolStatus.NoAction]: 'grey'
 }

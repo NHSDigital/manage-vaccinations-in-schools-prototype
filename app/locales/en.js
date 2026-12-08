@@ -3532,13 +3532,17 @@ export const en = {
         '{count, plural, =0 {No children} one {# child} other {# children}}'
     },
     patientsSchoolUser: {
-      label: 'Pupil list',
-      title: 'Pupil list',
+      label: 'Bring to session',
+      title: 'Bring to session',
       count: '{count, plural, =0 {No pupils} one {# pupil} other {# pupils}}',
       download: {
         label: 'Download pupil list',
         hint: 'The download will only include children matching any applied filters'
       }
+    },
+    'no-response': {
+      label: 'Non-responders to chase',
+      title: 'Non-responders to chase'
     },
     eligible: {
       label: 'Eligible for vaccination',
