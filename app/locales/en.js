@@ -2524,13 +2524,14 @@ export const en = {
           sent: 'Mavis did not request consent. Existing consent covers this session.'
         },
         Refused: {
-          upcoming: 'Mavis will not request consent. The child has a refusal.',
-          sent: 'Mavis did not request consent. The child had a refusal.'
+          upcoming:
+            'Mavis will not request consent. The {{patient.childOrYoungPerson}} has a refusal.',
+          sent: 'Mavis did not request consent. The {{patient.childOrYoungPerson}} had a refusal.'
         },
         AlreadyVaccinated: {
           upcoming:
-            'Mavis will not request consent. The child is already vaccinated.',
-          sent: 'Mavis did not request consent. The child was already vaccinated.'
+            'Mavis will not request consent. The {{patient.childOrYoungPerson}} is already vaccinated.',
+          sent: 'Mavis did not request consent. The {{patient.childOrYoungPerson}} was already vaccinated.'
         },
         SelfConsent: {
           upcoming:
@@ -2539,11 +2540,11 @@ export const en = {
         }
       },
       noContacts:
-        'Mavis cannot request consent. There are no contact details for this child.',
+        'Mavis cannot request consent. There are no contact details for this {{patient.childOrYoungPerson}}.',
       refusalIncluded: {
         upcoming:
-          'The child has a refusal, but this session requests consent for all children, including those with a refusal.',
-        sent: 'The child had a refusal, but this session requests consent for all children, including those with a refusal.'
+          'The {{patient.childOrYoungPerson}} has a refusal, but this session requests consent for all children, including those with a refusal.',
+        sent: 'The {{patient.childOrYoungPerson}} had a refusal, but this session requests consent for all children, including those with a refusal.'
       },
       requested: {
         upcoming: 'Mavis will request consent on {{date}} from:',
