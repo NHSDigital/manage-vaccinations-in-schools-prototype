@@ -2492,19 +2492,24 @@ export const en = {
         success: 'Gillick assessment updated'
       },
       q1: {
-        label: 'The child knows which vaccination they will have'
+        label:
+          'The {{patient.childOrYoungPerson}} knows which vaccination they will have'
       },
       q2: {
-        label: 'The child knows which disease the vaccination protects against'
+        label:
+          'The {{patient.childOrYoungPerson}} knows which disease the vaccination protects against'
       },
       q3: {
-        label: 'The child knows what could happen if they got the disease'
+        label:
+          'The {{patient.childOrYoungPerson}} knows what could happen if they got the disease'
       },
       q4: {
-        label: 'The child knows how the injection will be given'
+        label:
+          'The {{patient.childOrYoungPerson}} knows how the injection will be given'
       },
       q5: {
-        label: 'The child knows which side effects they might experience'
+        label:
+          'The {{patient.childOrYoungPerson}} knows which side effects they might experience'
       },
       note: {
         label: 'Assessment notes'
