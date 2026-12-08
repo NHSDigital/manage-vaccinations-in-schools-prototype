@@ -530,7 +530,7 @@ export const PatientClinicStatus = {
  * @enum {string}
  */
 export const PatientSchoolStatus = {
-  Ready: 'Bring to session',
+  Due: 'Due vaccination',
   NoResponse: 'No consent response',
   NoAction: 'No action needed'
 }

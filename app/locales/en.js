@@ -2426,9 +2426,6 @@ export const en = {
     status: {
       label: 'Programme status'
     },
-    schoolStatus: {
-      label: 'Status'
-    },
     information: {
       label: 'Notes'
     },
@@ -3486,10 +3483,14 @@ export const en = {
       label: 'Address'
     },
     attendance: {
-      title: 'Which children should be brought to this session by schools?',
+      title: 'Which children do you want school staff to bring to the session?',
       label: 'Bring to session',
       all: {
+        label: 'All children who could be vaccinated at the session',
         hint: 'Including non-responders'
+      },
+      withConsent: {
+        label: 'Only children who are due vaccination'
       }
     },
     consentContacts: {
@@ -3532,13 +3533,17 @@ export const en = {
         '{count, plural, =0 {No children} one {# child} other {# children}}'
     },
     patientsSchoolUser: {
-      label: 'Pupil list',
-      title: 'Pupil list',
+      label: 'Bring to session',
+      title: 'Bring to session',
       count: '{count, plural, =0 {No pupils} one {# pupil} other {# pupils}}',
       download: {
         label: 'Download pupil list',
-        hint: 'The download will only include children matching any applied filters'
+        hint: 'The list will include {count, plural, =0 {no children} one {# child} other {# children}} who match your filters'
       }
+    },
+    'no-response': {
+      label: 'No consent response',
+      title: 'No consent response'
     },
     eligible: {
       label: 'Eligible for vaccination',
@@ -4454,9 +4459,6 @@ export const en = {
       label: 'Status'
     },
     teamStatus: {
-      label: 'Status'
-    },
-    schoolStatus: {
       label: 'Status'
     },
     patients: {

@@ -3,7 +3,6 @@ import filters from '@x-govuk/govuk-prototype-filters'
 
 import activity from '../datasets/activity.js'
 import {
-  AcademicYear,
   AuditEventType,
   ClinicAttendanceType,
   PatientClinicStatus,
@@ -338,7 +337,6 @@ export class PatientSession extends BaseModel {
               formattedYearGroup += this.patient?.registrationGroup
                 ? `, ${this.patient?.registrationGroup}`
                 : ''
-              formattedYearGroup += ` (${AcademicYear[this.session.academicYear]} academic year)`
               return formattedYearGroup
             }
             case 'creationTime':

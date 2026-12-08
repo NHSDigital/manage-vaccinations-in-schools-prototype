@@ -70,18 +70,6 @@
       decorate: "sort"
     }) if sortItems }}
 
-    {{ radios({
-      small: true,
-      fieldset: {
-        legend: {
-          text: __("patientSession.schoolStatus.label"),
-          size: "s"
-        }
-      },
-      items: radioFilterItems(PatientSchoolStatus, data.schoolStatus, false),
-      decorate: "schoolStatus"
-    }) if params.showSchoolStatuses }}
-
     {{ checkboxes({
       fieldset: {
         legend: {
