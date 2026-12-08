@@ -3485,6 +3485,13 @@ export const en = {
     address: {
       label: 'Address'
     },
+    attendance: {
+      title: 'Which children should be brought to this session by schools?',
+      label: 'Bring to session',
+      all: {
+        hint: 'Including non-responders'
+      }
+    },
     consentContacts: {
       label: 'Children to contact',
       title: 'Which children do you want to send consent requests for?',
