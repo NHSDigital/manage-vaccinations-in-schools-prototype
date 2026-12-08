@@ -9,7 +9,7 @@ import {
   ReplyRefusal,
   VaccineCriteria
 } from '../enums.js'
-import { Consent } from '../models.js'
+import { Consent, Reply } from '../models.js'
 import { today } from '../utils/date.js'
 import {
   generateHealthAnswers,
@@ -207,17 +207,21 @@ export function generateConsent(
  *
  * @param {PatientSession} patientSession - Patient session
  * @param {User} nurse - Nurse recording the response
- * @returns {object} Consent response
+ * @param {object} [overrides] - Choices to make instead of leaving them to chance
+ * @param {ReplyDecision} [overrides.decision] - Decision: given or refused
+ * @returns {Reply} Consent response
  */
-export function generateSelfConsent(patientSession, nurse) {
+export function generateSelfConsent(patientSession, nurse, overrides = {}) {
   const child = patientSession.patient
   const programme = patientSession.programme
   const session = patientSession.session
 
-  const decision = faker.helpers.weightedArrayElement([
-    { value: ReplyDecision.Given, weight: 9 },
-    { value: ReplyDecision.Refused, weight: 1 }
-  ])
+  const decision =
+    overrides.decision ??
+    faker.helpers.weightedArrayElement([
+      { value: ReplyDecision.Given, weight: 9 },
+      { value: ReplyDecision.Refused, weight: 1 }
+    ])
   const hasGivenConsent = decision === ReplyDecision.Given
 
   const isFluProgramme = programme.type === ProgrammeType.Flu
@@ -234,7 +238,7 @@ export function generateSelfConsent(patientSession, nurse) {
   sessionStartAt.setMinutes(sessionStartAt.getMinutes() - 15)
   const createdAt = sessionStartAt < today() ? sessionStartAt : today()
 
-  return {
+  return new Reply({
     createdAt,
     createdBy_uid: nurse.uid,
     child,
@@ -249,7 +253,7 @@ export function generateSelfConsent(patientSession, nurse) {
     ...(!hasGivenConsent && { refusalReason: ReplyRefusal.Personal }),
     programme_id: programme.id,
     session_id: session.id
-  }
+  })
 }
 
 /**
