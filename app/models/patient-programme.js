@@ -2250,7 +2250,11 @@ export class PatientProgramme extends BaseModel {
   get canRecordVaccinationInSession() {
     return (
       this.canRecordVaccination &&
-      [PatientStatus.Due, PatientStatus.Deferred].includes(this.status)
+      [
+        PatientStatus.Due,
+        PatientStatus.SelfConsent,
+        PatientStatus.Deferred
+      ].includes(this.status)
     )
   }
 
