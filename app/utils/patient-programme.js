@@ -343,7 +343,7 @@ export function getConsentStatusDescription(patientProgramme) {
 
   // Without any responses, explain why there aren’t any yet
   if (!hasResponses && !patient?.hasContactDetails) {
-    return 'There are no contact details for this child.'
+    return `There are no contact details for this ${patient.childOrYoungPerson}.`
   }
 
   if (!hasResponses && session?.consentWindow === ConsentWindow.Opening) {
@@ -651,7 +651,8 @@ export function getConsentRequestDescription(patientProgramme, session) {
     const reasonKey = getConsentRequestReasonKey(consentRequest.reason)
     const paragraphs = [
       __(
-        `patientSession.consentRequests.notRequested.${reasonKey}.${requestTense}`
+        `patientSession.consentRequests.notRequested.${reasonKey}.${requestTense}`,
+        { patient: patientProgramme.patient }
       )
     ]
 
@@ -677,14 +678,18 @@ export function getConsentRequestDescription(patientProgramme, session) {
     .filter((contactRelationship) => contactRelationship.hasContactDetails)
     .map((contactRelationship) => contactRelationship.fullNameAndRelationship)
   if (contactsToRequestFrom.length === 0) {
-    return __('patientSession.consentRequests.noContacts')
+    return __('patientSession.consentRequests.noContacts', {
+      patient: patientProgramme.patient
+    })
   }
 
   const paragraphs = []
 
   if (consentRequest.reason === ConsentRequestReason.SessionContactsRefusals) {
     paragraphs.push(
-      __(`patientSession.consentRequests.refusalIncluded.${requestTense}`)
+      __(`patientSession.consentRequests.refusalIncluded.${requestTense}`, {
+        patient: patientProgramme.patient
+      })
     )
   }
 
