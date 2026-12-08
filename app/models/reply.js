@@ -257,7 +257,7 @@ export class Reply extends BaseModel {
    */
   get relationship() {
     if (this.hasSelfConsent) {
-      return `${this.child.fullName} (child)`
+      return `${this.child.fullFriendlyName} (${this.child.childOrYoungPerson})`
     } else if (this.contactRelationship) {
       return this.contactRelationship.relationship
     }

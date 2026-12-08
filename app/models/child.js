@@ -132,7 +132,8 @@ export class Child extends BaseModel {
   }
 
   /**
-   * Get full name formatted for parent-facing pages
+   * Get full name formatted for parent-facing pages or places where we might also
+   * use a parent's name
    *
    * @returns {string} Full name
    */
@@ -147,6 +148,15 @@ export class Child extends BaseModel {
    */
   get initials() {
     return [this.firstName[0], this.lastName[0]].join('')
+  }
+
+  /**
+   * Get the term to describe the child or young person, based on their age
+   *
+   * @returns {string} - 'child' or 'young person'
+   */
+  get childOrYoungPerson() {
+    return this.isPost16 ? 'young person' : 'child'
   }
 
   /**
