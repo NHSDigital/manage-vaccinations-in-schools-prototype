@@ -666,6 +666,15 @@ export const SchoolTerm = {
  * @readonly
  * @enum {string}
  */
+export const SessionAttendance = {
+  All: 'All children who are safe to vaccinate',
+  WithConsent: 'Only children with consent'
+}
+
+/**
+ * @readonly
+ * @enum {string}
+ */
 export const SessionPresetName = {
   Flu: 'Flu',
   HPV: 'HPV',

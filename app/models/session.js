@@ -16,6 +16,7 @@ import {
   RecordVaccineCriteria,
   ReplyDecision,
   ScreenStatus,
+  SessionAttendance,
   SessionPresets,
   SessionPresetName,
   SessionStatus,
@@ -104,6 +105,7 @@ import { BaseModel } from './base.js'
  * @property {Date} [cancelledAt] - Date session cancelled
  * @property {number} [reminderWeeks] - Weeks before session to send reminders
  * @property {object} [register] - Patient register
+ * @property {SessionAttendance} [attendance] - Which patients to bring to session
  */
 
 /**
@@ -238,6 +240,7 @@ export class Session extends BaseModel {
       this.mmrConsent = this.presetNames?.includes(SessionPresetName.MMR)
         ? options?.mmrConsent
         : undefined
+      this.attendance = options?.attendance || SessionAttendance.All
     }
   }
 
