@@ -1,7 +1,20 @@
 {%- from "nhsuk/components/tabs/macro.njk" import tabs -%}
 
 {% macro programmeHtml(programme) %}
-  {% set columnWidth = "quarter" if session.canOfferAlternativeVaccine or programme.type == ProgrammeType.MMR else "third" %}
+  {# Work out how many tallies we want to show, so we can figure out the best column width #}
+  {% set showNeedsConsent = session.type === SessionType.School %}
+  {% set showSelfConsent = session.tally(programme.id, PatientStatus.SelfConsent) > 0 %}
+  {% set showNeedsTriage = true %}
+  {% set showDuePrimaryVaccine = true %}
+  {% set showDueAlternativeVaccine = true if programme.alternativeVaccine else false %}
+  {% set showRefused = true %}
+  {% set showDeferred = true %}
+  {% set showPartiallyVaccinated = programme.type == ProgrammeType.MMR or programme.type == ProgrammeType.Flu %}
+  {% set showFullyVaccinated = true %}
+  {% set tallyCount = [showNeedsConsent, showSelfConsent, showNeedsTriage, showDuePrimaryVaccine, showDueAlternativeVaccine, showRefused, showDeferred, showPartiallyVaccinated, showFullyVaccinated] | select | length %}
+
+  {# Fingers crossed that going over eight tallies only means we get nine, as we'll revert to three columns #}
+  {% set columnWidth = "third" if tallyCount <= 6 else ("quarter" if tallyCount <= 8 else "third") %}
 
   {{ heading({
     caption: {
@@ -14,7 +27,7 @@
   }) }}
 
   <div class="nhsuk-grid-row nhsuk-card-group">
-    {% if session.type == SessionType.School %}
+  {% if showNeedsConsent %}
     <div class="nhsuk-grid-column-one-{{ columnWidth }} nhsuk-card-group__item">
       {{ appDataCard({
         heading: {
@@ -27,7 +40,21 @@
         href: session.uri + "/patients?status=" + PatientStatus.Consent + "&programme_id=" + programme.id
       }) }}
     </div>
-    {% endif %}
+  {% endif %}
+  {% if showSelfConsent %}
+    <div class="nhsuk-grid-column-one-{{ columnWidth }} nhsuk-card-group__item">
+      {{ appDataCard({
+        heading: {
+          text: PatientStatus.SelfConsent,
+          level: 3
+        },
+        colour: "blue",
+        compact: true,
+        data: session.tally(programme.id, PatientStatus.SelfConsent),
+        href: session.uri + "/patients?status=" + PatientStatus.SelfConsent + "&programme_id=" + programme.id
+      }) }}
+    </div>
+  {% endif %}
     <div class="nhsuk-grid-column-one-{{ columnWidth }} nhsuk-card-group__item">
       {{ appDataCard({
         heading: {
@@ -84,7 +111,7 @@
       }) }}
     </div>
   {% endif %}
-  {% if programme.alternativeVaccine %}
+  {% if showDueAlternativeVaccine %}
     {% set vaccineCriteria = RecordVaccineCriteria.AlternativeFluInjectionOnly if programme.type == ProgrammeType.Flu else RecordVaccineCriteria.AlternativeMMRInjectionOnly %}
     <div class="nhsuk-grid-column-one-{{ columnWidth }} nhsuk-card-group__item">
       {{ appDataCard({
@@ -125,7 +152,7 @@
         href: session.uri + "/patients?status=" + PatientStatus.Deferred + "&programme_id=" + programme.id
       }) }}
     </div>
-  {% if programme.type == ProgrammeType.MMR or programme.type == ProgrammeType.Flu %}
+  {% if showPartiallyVaccinated %}
     <div class="nhsuk-grid-column-one-{{ columnWidth }} nhsuk-card-group__item">
       {{ appDataCard({
         heading: {
