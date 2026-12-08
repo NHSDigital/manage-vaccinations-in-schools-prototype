@@ -1,0 +1,24 @@
+{% extends "_layouts/form.njk" %}
+
+{% set title = __("session.attendance.title") %}
+
+{% block form %}
+  {{ radios({
+    fieldset: {
+      legend: {
+        heading: title,
+        size: "l"
+      }
+    },
+    items: [
+      {
+        label: SessionAttendance.All,
+        hint: __("session.attendance.all.hint")
+      },
+      {
+        label: SessionAttendance.WithConsent
+      }
+    ],
+    decorate: "session.attendance"
+  }) }}
+{% endblock %}

@@ -530,7 +530,7 @@ export const PatientClinicStatus = {
  * @enum {string}
  */
 export const PatientSchoolStatus = {
-  Ready: 'Bring to session',
+  Due: 'Due vaccination',
   NoResponse: 'No consent response',
   NoAction: 'No action needed'
 }
@@ -660,6 +660,15 @@ export const SchoolTerm = {
   Autumn: 'Autumn',
   Spring: 'Spring',
   Summer: 'Summer'
+}
+
+/**
+ * @readonly
+ * @enum {string}
+ */
+export const SessionAttendance = {
+  All: 'All children who are safe to vaccinate',
+  WithConsent: 'Only children with consent'
 }
 
 /**
