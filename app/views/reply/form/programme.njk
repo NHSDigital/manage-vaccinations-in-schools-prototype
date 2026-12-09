@@ -1,7 +1,7 @@
 {% extends "_layouts/form.njk" %}
 
 {% if reply.hasSelfConsent %}
-  {% set title = __("reply.programme.title.Child") %}
+  {% set title = __("reply.programme.title.Child", { patient: reply.patient }) %}
 {% else %}
   {% set title = __("reply.programme.title.ContactRelationship") %}
 {% endif %}

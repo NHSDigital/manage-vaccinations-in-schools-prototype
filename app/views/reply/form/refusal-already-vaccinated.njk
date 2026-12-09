@@ -1,6 +1,10 @@
 {% extends "_layouts/form.njk" %}
 
-{% set title = __("reply.alreadyVaccinated.title") %}
+{# A young person giving their own response is asked about by name #}
+{% set respondentType = "Child" if reply.hasSelfConsent else "ContactRelationship" %}
+{% set title = __("reply.alreadyVaccinated.title." + respondentType, {
+  patient: reply.patient
+}) %}
 
 {% block form %}
   {{ heading({

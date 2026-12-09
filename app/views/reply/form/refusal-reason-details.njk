@@ -1,6 +1,10 @@
 {% extends "_layouts/form.njk" %}
 
-{% set title = __("reply.refusalReasonDetails.title." + reply.refusalReason) %}
+{# A young person giving their own response is asked about by name #}
+{% set respondentType = "Child" if reply.hasSelfConsent else "ContactRelationship" %}
+{% set title = __("reply.refusalReasonDetails.title." + respondentType + "." + reply.refusalReason, {
+  patient: reply.patient
+}) %}
 
 {% block form %}
   {{ textarea({
