@@ -2936,7 +2936,7 @@ export const en = {
     programme: {
       label: 'Programme',
       title: {
-        Child: 'Which vaccination is the child giving consent for?',
+        Child: 'Which vaccination is {{patient.firstName}} giving consent for?',
         ContactRelationship: 'Which vaccination are they giving consent for?'
       }
     },
@@ -2948,7 +2948,7 @@ export const en = {
       label: 'Response',
       title: {
         Child:
-          'Does the child agree to having the {{programme.vaccineName.sentenceCase}}?',
+          'Does {{patient.firstName}} agree to having the {{programme.vaccineName.sentenceCase}}?',
         ContactRelationship:
           'Do they agree to {{patient.firstName}} having the {{programme.vaccineName.sentenceCase}}?'
       },
@@ -3018,14 +3018,27 @@ export const en = {
     refusalReasonDetails: {
       label: 'Refusal details',
       title: {
-        [ReplyRefusal.GettingElsewhere]:
-          'Where will the child get their vaccination?',
-        [ReplyRefusal.Medical]:
-          'What medical reasons prevent the child from being vaccinated?'
+        Child: {
+          [ReplyRefusal.GettingElsewhere]:
+            'Where will {{patient.firstName}} get their vaccination?',
+          [ReplyRefusal.Medical]:
+            'What medical reasons prevent {{patient.firstName}} from being vaccinated?'
+        },
+        ContactRelationship: {
+          [ReplyRefusal.GettingElsewhere]:
+            'Where will the child get their vaccination?',
+          [ReplyRefusal.Medical]:
+            'What medical reasons prevent the child from being vaccinated?'
+        }
       }
     },
     alreadyVaccinated: {
-      title: 'When and where did the child get their vaccination?'
+      title: {
+        Child:
+          'When and where did {{patient.firstName}} get their vaccination?',
+        ContactRelationship:
+          'When and where did the child get their vaccination?'
+      }
     },
     note: {
       title: 'Notes',
