@@ -624,7 +624,13 @@ export class Reply extends BaseModel {
         .filter(({ criteria }) => allowedCriteria.includes(criteria))
     }
 
-    // Consent given for all programmes
+    // Consent given for one programme, such as a response a team member records
+    // from a patient-session’s programme page
+    if (!consentedVaccine && this.programme) {
+      consentedVaccine = this.programme.standardVaccine
+    }
+
+    // Consent given for all programmes in the session
     if (!consentedVaccine) {
       consentedVaccine = this.session.vaccines
     }
