@@ -680,16 +680,18 @@ export default () => {
         continue
       }
 
-      // Formatted value may be an empty string, so only check for `undefined`
-      let formattedValue
-      if (data?.formatted?.[key] !== undefined) {
-        formattedValue = data.formatted[key]
-      } else {
-        formattedValue = data[key]
+      // Default to an explicitly set value for this row
+      let value = rows[key]?.value
+
+      // Fall back to a formatted value from the data object
+      if (value === undefined) {
+        value = data?.formatted?.[key]
       }
 
-      // Allow value to be explicitly set
-      let value = rows[key]?.value || formattedValue
+      // Last chance is the raw value from the data object's field
+      if (value === undefined) {
+        value = data?.[key]
+      }
 
       if (Array.isArray(value) && value?.length === 0) {
         // Handle empty arrays
