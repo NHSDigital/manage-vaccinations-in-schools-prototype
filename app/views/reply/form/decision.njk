@@ -72,11 +72,11 @@
       },
       {
         divider: "or"
-      },
+      } if not reply.hasSelfConsent,
       {
         label: __('reply.decision.noResponse.label'),
         value: ReplyDecision.NoResponse
-      }
+      } if not reply.hasSelfConsent
     ],
     decorate: "reply.decision"
   }) }}
