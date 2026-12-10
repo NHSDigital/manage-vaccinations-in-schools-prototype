@@ -1,6 +1,10 @@
 {% extends "_layouts/form.njk" %}
 
-{% set title = __("reply.contactRelationship.canNotify.title", { contactRelationship: reply.contactRelationship }) %}
+{% if reply.hasSelfConsent %}
+  {% set title = __("reply.contactRelationship.canNotify.title.selfConsent", { patient: reply.patient }) %}
+{% else %}
+  {% set title = __("reply.contactRelationship.canNotify.title.parentalConsent", { contactRelationship: reply.contactRelationship }) %}
+{% endif %}
 
 {% block form %}
   {{ radios({

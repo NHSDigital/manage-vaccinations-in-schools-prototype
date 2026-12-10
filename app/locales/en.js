@@ -2928,8 +2928,12 @@ export const en = {
         edit: 'Details for {{contactRelationship.fullNameAndRelationship}}'
       },
       canNotify: {
-        title:
-          'Do you want to send {{contactRelationship.formatted.fullName}} an email and text message confirming their decision?',
+        title: {
+          parentalConsent:
+            'Do you want to send {{contactRelationship.formatted.fullName}} an email and text message confirming their decision?',
+          selfConsent:
+            'Do you want to send {{patient.firstName}}’s contacts an email and text message confirming their decision?'
+        },
         label: 'Notify contacts'
       }
     },
