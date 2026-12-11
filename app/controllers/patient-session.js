@@ -42,10 +42,6 @@ export const patientSessionController = {
       ({ patientProgramme }) => patientProgramme.isVaccinated
     )
 
-    const due = patientSession.siblingPatientSessions.filter(
-      (patientSession) => patientSession.canRecordSessionOutcome
-    )
-
     const vaccineMethods = getAccountVaccineMethods(account, patientSession)
 
     // Do HCAs give this programme under a VGD in this session?
@@ -61,7 +57,8 @@ export const patientSessionController = {
 
     response.locals.options = {
       // Show outstanding vaccinations
-      showOutstandingVaccinations: vaccinated && due.length > 1,
+      showOutstandingVaccinations:
+        vaccinated && patientSession.outstandingVaccinations.length > 1,
       // Send a request to give consent (if none sent for this session yet,
       // including where a refusal stopped it, or the last one failed)
       canRequest: patientProgramme.canSendConsentRequestForSession(session),
@@ -72,7 +69,8 @@ export const patientSessionController = {
         account.isRegisteredNurse &&
         session.isActive &&
         !vaccinated &&
-        !patientProgramme.consentGiven,
+        !patientProgramme.consentGiven &&
+        patientProgramme.usesParentalConsentForSession(session),
       // Perform triage
       canTriage: account.isRegisteredNurse,
       // Patient needs triage
@@ -120,9 +118,9 @@ export const patientSessionController = {
 
     // Vaccinator has permission to record using the alternative vaccine
     // and patient has consent to vaccinate using the alternative vaccine
-    response.locals.canRecordAlternativeVaccine =
+    response.locals.canGiveInjectionInsteadOfNasalSpray =
       vaccineMethods.includes(programme.alternativeVaccine?.method) &&
-      patientProgramme.canRecordAlternativeVaccine
+      patientProgramme.canGiveInjectionInsteadOfNasalSpray
 
     const view = request.path.split('/').at(-1)
     const isCurrent = (view, siblingPatientSession) =>
@@ -248,7 +246,9 @@ export const patientSessionController = {
 
     if (
       register === RegistrationStatus.Absent &&
-      patientSession.patientProgramme.status !== PatientStatus.Consent
+      ![PatientStatus.Consent, PatientStatus.SelfConsent].includes(
+        patientSession.patientProgramme.status
+      )
     ) {
       // Record vaccination outcome as absent if safe to vaccinate
       const programme = Programme.findOne(session.programme_ids[0], data)

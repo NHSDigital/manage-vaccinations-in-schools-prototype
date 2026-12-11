@@ -219,7 +219,7 @@ export const vaccinationController = {
     return (request, response) => {
       const { vaccination_uuid } = request.params
       const { data, referrer } = request.session
-      const { __, session } = response.locals
+      const { __, account, session } = response.locals
 
       // Update session data
       const updates = {
@@ -237,13 +237,21 @@ export const vaccinationController = {
 
       // Update number of vaccinations given during session
       if (type === 'new' && vaccination.patientSession) {
-        if (data?.token?.vaccinations?.[vaccination.vaccine_snomed]) {
-          data.token.vaccinations[vaccination.vaccine_snomed] += 1
-        } else {
-          data.token = data.token ?? User.findAll(data).at(-1)
-          data.token.vaccinations = {
-            [vaccination.vaccine_snomed]: 1
-          }
+        // Without a session token, the user is the one the authentication
+        // middleware chose, so keep them logged in rather than switching user.
+
+        // Drop the `context` to prevent circular dependency
+        if (!data.token) {
+          const { context, ...token } = account
+          data.token = token
+        }
+
+        // Keep counts for the other vaccines this user has given
+        const vaccinations = data.token.vaccinations ?? {}
+        const count = vaccinations[vaccination.vaccine_snomed] ?? 0
+        data.token.vaccinations = {
+          ...vaccinations,
+          [vaccination.vaccine_snomed]: count + 1
         }
       }
 

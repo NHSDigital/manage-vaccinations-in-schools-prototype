@@ -17,7 +17,7 @@
       { label: ReplyRefusal.AlreadyVaccinated },
       { label: ReplyRefusal.GettingElsewhere },
       { label: ReplyRefusal.Medical },
-      { label: ReplyRefusal.OutsideSchool },
+      { label: ReplyRefusal.OutsideSchool } if referringPatientSession.session.type === SessionType.School else none,
       { label: ReplyRefusal.Personal },
       { divider: "or" },
       {

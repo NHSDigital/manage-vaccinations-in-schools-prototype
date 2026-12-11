@@ -246,6 +246,7 @@ export const en = {
   },
   child: {
     label: 'Child',
+    youngPersonLabel: 'Young person',
     nhsn: {
       label: 'NHS number'
     },
@@ -1956,7 +1957,7 @@ export const en = {
     },
     canNotify: {
       title:
-        'Does the child want their parent or guardian to get confirmation of the vaccination?',
+        'Does the {{patient.childOrYoungPerson}} want their parent or guardian to get confirmation of the vaccination?',
       label: 'Notify parent'
     }
   },
@@ -2492,19 +2493,24 @@ export const en = {
         success: 'Gillick assessment updated'
       },
       q1: {
-        label: 'The child knows which vaccination they will have'
+        label:
+          'The {{patient.childOrYoungPerson}} knows which vaccination they will have'
       },
       q2: {
-        label: 'The child knows which disease the vaccination protects against'
+        label:
+          'The {{patient.childOrYoungPerson}} knows which disease the vaccination protects against'
       },
       q3: {
-        label: 'The child knows what could happen if they got the disease'
+        label:
+          'The {{patient.childOrYoungPerson}} knows what could happen if they got the disease'
       },
       q4: {
-        label: 'The child knows how the injection will be given'
+        label:
+          'The {{patient.childOrYoungPerson}} knows how the injection will be given'
       },
       q5: {
-        label: 'The child knows which side effects they might experience'
+        label:
+          'The {{patient.childOrYoungPerson}} knows which side effects they might experience'
       },
       note: {
         label: 'Assessment notes'
@@ -2521,29 +2527,30 @@ export const en = {
         ConsentLastsUntilSession: {
           upcoming:
             'Mavis will not request consent. Existing consent covers this session.',
-          sent: 'Mavis did not request consent. Existing consent covers this session.'
+          sent: 'Mavis did not send consent requests. Existing consent covers this session.'
         },
         Refused: {
-          upcoming: 'Mavis will not request consent. The child has a refusal.',
-          sent: 'Mavis did not request consent. The child had a refusal.'
+          upcoming:
+            'Mavis will not request consent. The {{patient.childOrYoungPerson}} has a refusal.',
+          sent: 'Mavis did not send consent requests. The {{patient.childOrYoungPerson}} had a refusal.'
         },
         AlreadyVaccinated: {
           upcoming:
-            'Mavis will not request consent. The child is already vaccinated.',
-          sent: 'Mavis did not request consent. The child was already vaccinated.'
+            'Mavis will not request consent. The {{patient.childOrYoungPerson}} is already vaccinated.',
+          sent: 'Mavis did not send consent requests. The {{patient.childOrYoungPerson}} was already vaccinated.'
         },
         SelfConsent: {
           upcoming:
             'Mavis will not request consent. The young person can self-consent.',
-          sent: 'Mavis did not request consent. The young person can self-consent.'
+          sent: 'Mavis did not send consent requests. The young person can self-consent.'
         }
       },
       noContacts:
-        'Mavis cannot request consent. There are no contact details for this child.',
+        'Mavis cannot request consent. There are no contact details for this {{patient.childOrYoungPerson}}.',
       refusalIncluded: {
         upcoming:
-          'The child has a refusal, but this session requests consent for all children, including those with a refusal.',
-        sent: 'The child had a refusal, but this session requests consent for all children, including those with a refusal.'
+          'The {{patient.childOrYoungPerson}} has a refusal, but this session requests consent for all children, including those with a refusal.',
+        sent: 'The {{patient.childOrYoungPerson}} had a refusal, but this session requests consent for all children, including those with a refusal.'
       },
       requested: {
         upcoming: 'Mavis will request consent on {{date}} from:',
@@ -2835,6 +2842,11 @@ export const en = {
       title: 'Record a new consent response',
       description:
         'Recording a new consent from the same parent will override the previous one',
+      selfConsent: {
+        title: 'Record a new self-consent response',
+        description:
+          'Only record a response if {{patient.firstName}} has capacity to consent for themselves'
+      },
       'check-answers': {
         title: 'Check and confirm'
       },
@@ -2910,6 +2922,12 @@ export const en = {
         'Add a phone number for {{contactRelationship.fullNameAndRelationship}}',
       hint: 'A phone number is needed to record consent given by phone'
     },
+    canNotifyParents: {
+      label: 'Notify parents'
+    },
+    fullNameAndRelationship: {
+      label: 'Response from'
+    },
     contactRelationship: {
       label: 'Contact',
       title: {
@@ -2917,15 +2935,20 @@ export const en = {
         edit: 'Details for {{contactRelationship.fullNameAndRelationship}}'
       },
       canNotify: {
-        title:
-          'Do you want to send {{contactRelationship.formatted.fullName}} an email and text message confirming their decision?',
+        title: {
+          parentalConsent:
+            'Do you want to send {{contactRelationship.formatted.fullName}} an email and text message confirming their decision?',
+          selfConsent:
+            'Do you want to send {{patient.childOrYoungPerson}}’s contacts an email and text message confirming their decision?'
+        },
         label: 'Notify contacts'
       }
     },
     programme: {
       label: 'Programme',
       title: {
-        Child: 'Which vaccination is the child giving consent for?',
+        Child:
+          'Which vaccination is the {{patient.childOrYoungPerson}} giving consent for?',
         ContactRelationship: 'Which vaccination are they giving consent for?'
       }
     },
@@ -2937,9 +2960,9 @@ export const en = {
       label: 'Response',
       title: {
         Child:
-          'Does the child agree to having the {{programme.vaccineName.sentenceCase}}?',
+          'Does the {{patient.childOrYoungPerson}} agree to having the {{programme.vaccineName.sentenceCase}}?',
         ContactRelationship:
-          'Do they agree to {{patient.firstName}} having the {{programme.vaccineName.sentenceCase}}?'
+          'Do they agree to the {{patient.childOrYoungPerson}} having the {{programme.vaccineName.sentenceCase}}?'
       },
       yes: {
         label: 'Yes'
@@ -2977,7 +3000,8 @@ export const en = {
       },
       mmr: {
         label: 'Consent given for gelatine-free vaccine only?',
-        title: 'Which type of MMR vaccine can the child have?',
+        title:
+          'Which type of MMR vaccine can the {{patient.childOrYoungPerson}} have?',
         hint: 'One type of MMR vaccine contains gelatine from pigs. An alternative MMR vaccine is available that does not contain gelatine.',
         yes: {
           label: 'Use only the vaccine that does not contain gelatine'
@@ -3008,13 +3032,14 @@ export const en = {
       label: 'Refusal details',
       title: {
         [ReplyRefusal.GettingElsewhere]:
-          'Where will the child get their vaccination?',
+          'Where will the {{patient.childOrYoungPerson}} get their vaccination?',
         [ReplyRefusal.Medical]:
-          'What medical reasons prevent the child from being vaccinated?'
+          'What medical reasons prevent the {{patient.childOrYoungPerson}} from being vaccinated?'
       }
     },
     alreadyVaccinated: {
-      title: 'When and where did the child get their vaccination?'
+      title:
+        'When and where did the {{patient.childOrYoungPerson}} get their vaccination?'
     },
     note: {
       title: 'Notes',
@@ -4675,6 +4700,7 @@ export const en = {
     identifiedBy: {
       title: 'Did {{patient.firstName}} confirm their identity?',
       label: 'Child identified by',
+      youngPersonLabel: 'Young person identified by',
       name: {
         label: 'Name',
         title: 'What is the person’s name?'

@@ -95,7 +95,7 @@ export const replyController = {
         programme_id,
         session_id,
         createdBy_uid: account.uid,
-        hasSelfConsent: patientProgramme?.patient?.isPost16
+        hasSelfConsent: !patientProgramme.usesParentalConsent
       },
       data
     )
@@ -103,7 +103,7 @@ export const replyController = {
     const reply = new Reply(createdReply, data)
 
     let next
-    if (patientProgramme?.patient?.isPost16) {
+    if (!patientProgramme.usesParentalConsent) {
       next = `${reply.uri}/new/decision`
     } else {
       next = `${reply.uri}/new/respondent`
@@ -271,6 +271,9 @@ export const replyController = {
         !respondentContactRelationship?.hasPhoneNumber &&
         !data.reply?.contactRelationship?.tel
 
+      const usedGillick =
+        reply?.hasSelfConsent && patientProgramme.usesParentalConsent
+
       const journey = {
         [`/`]: {},
         [`/${reply_uuid}/${type}/respondent`]: {},
@@ -286,7 +289,7 @@ export const replyController = {
           [`/${reply_uuid}/${type}/programme`]: {}
         }),
         [`/${reply_uuid}/${type}/decision`]: {
-          [`/${reply_uuid}/${type}/${reply?.hasSelfConsent && !patientProgramme.patient.isPost16 ? 'can-notify' : 'health-answers'}`]:
+          [`/${reply_uuid}/${type}/${usedGillick ? 'can-notify' : 'health-answers'}`]:
             {
               data: 'reply.decision',
               value: ReplyDecision.Given
@@ -356,7 +359,7 @@ export const replyController = {
       // Child can self consent if assessed as Gillick competent
       if (reply?.patientSession?.gillick?.competent === GillickCompetent.True) {
         response.locals.respondentItems.unshift({
-          text: `${patientProgramme.patient?.firstName} (child)`,
+          text: `${patientProgramme.patient?.firstName} (${patientProgramme.patient?.childOrYoungPerson})`,
           value: 'self'
         })
       }

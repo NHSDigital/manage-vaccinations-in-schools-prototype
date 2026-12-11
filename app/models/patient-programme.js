@@ -288,6 +288,46 @@ export class PatientProgramme extends BaseModel {
   }
 
   /**
+   * Is/was consent for the given session sought from the child’s parents?
+   *
+   * @param {Session} session - Session
+   * @returns {boolean} Consent is sought from parents
+   */
+  usesParentalConsentForSession(session) {
+    return this.#usesParentalConsentInAcademicYear(session.academicYear)
+  }
+
+  /**
+   * Is consent in this programme’s academic year requested from the child’s
+   * parents?
+   *
+   * @returns {boolean} Consent is sought from parents
+   */
+  get usesParentalConsent() {
+    return this.#usesParentalConsentInAcademicYear(this.academicYear)
+  }
+
+  /**
+   * Is consent in an academic year sought from the child’s parents?
+   *
+   * Legally, a young person can consent for themselves from age 16, but we
+   * still ask parents for consent if the child is in Year 11 or below, aged
+   * under 16 or at a SEN school. Schools prefer teams to still ask parents of
+   * 16+ children in Year 11, so parents don’t feel they weren’t given a say.
+   *
+   * @param {number} academicYear - Academic year, for example 2025
+   * @returns {boolean} Consent is sought from parents
+   */
+  #usesParentalConsentInAcademicYear(academicYear) {
+    const isInYear11OrBelow =
+      this.#getYearGroupInAcademicYear(academicYear) <= 11
+    const isUnder16 = !this.patient.isPost16
+    const isAtSenSchool = Boolean(this.patient.school?.isSen)
+
+    return isInYear11OrBelow || isUnder16 || isAtSenSchool
+  }
+
+  /**
    * Describe whether consent requests and reminders for a school session will
    * be (or were) sent, and to whom
    *
@@ -869,6 +909,18 @@ export class PatientProgramme extends BaseModel {
   }
 
   /**
+   * Get the patient’s year group in a given academic year
+   *
+   * For example, a child in Year 12 now was in Year 11 last academic year
+   *
+   * @param {number} academicYear - Academic year, for example 2025
+   * @returns {number} Year group in that academic year
+   */
+  #getYearGroupInAcademicYear(academicYear) {
+    return this.patient.yearGroup + (academicYear - this.#currentAcademicYear)
+  }
+
+  /**
    * Is the child in the SAIS team’s cohort for this programme, in this
    * programme’s academic year?
    *
@@ -889,8 +941,9 @@ export class PatientProgramme extends BaseModel {
       return true
     }
 
-    const yearGroupInAcademicYear =
-      this.patient.yearGroup + (this.academicYear - this.#currentAcademicYear)
+    const yearGroupInAcademicYear = this.#getYearGroupInAcademicYear(
+      this.academicYear
+    )
 
     const yearGroups = team.getYearGroupsForProgramme(
       this.programme,
@@ -991,6 +1044,7 @@ export class PatientProgramme extends BaseModel {
       case PatientStatus.Ineligible:
         return false
       case PatientStatus.Consent:
+      case PatientStatus.SelfConsent:
       case PatientStatus.Triage:
       case PatientStatus.Due:
         return true
@@ -1590,42 +1644,67 @@ export class PatientProgramme extends BaseModel {
     const countingUuids = this.repliesCountingTowardsConsent.map(
       ({ uuid }) => uuid
     )
+    const ignoredUuids = this.ignoredParentalReplies.map(({ uuid }) => uuid)
 
     return (this.replies ?? []).filter(
       (reply) =>
         reply.decision !== ReplyDecision.NoResponse &&
-        !countingUuids.includes(reply.uuid)
+        !countingUuids.includes(reply.uuid) &&
+        !ignoredUuids.includes(reply.uuid)
     )
   }
 
   /**
+   * Get responses from parents (or anyone else other than the young person)
+   * that don’t count towards consent, because consent isn’t sought from
+   * parents, newest first
+   *
+   * They’re still valid, but only the young person’s own responses count
+   *
+   * @returns {Array<Reply>} Ignored parental responses
+   */
+  get ignoredParentalReplies() {
+    if (this.usesParentalConsent) {
+      return []
+    }
+
+    return (this.replies ?? []).filter(({ hasSelfConsent }) => !hasSelfConsent)
+  }
+
+  /**
    * Get current responses, newest first: valid ones, other than those that
-   * have been superseded
+   * have been superseded or are from parents who aren’t asked for consent
    *
    * @returns {Array<Reply>} Current responses
    */
   get currentReplies() {
     const supersededUuids = this.supersededReplies.map(({ uuid }) => uuid)
+    const ignoredUuids = this.ignoredParentalReplies.map(({ uuid }) => uuid)
 
     return (this.replies ?? []).filter(
-      (reply) => !supersededUuids.includes(reply.uuid)
+      (reply) =>
+        !supersededUuids.includes(reply.uuid) &&
+        !ignoredUuids.includes(reply.uuid)
     )
   }
 
   /**
    * Get previous responses that no longer count towards consent, because they
-   * were invalidated, have expired or have been superseded, newest first
+   * were invalidated, have expired, have been superseded or are from parents
+   * who aren’t asked for consent, newest first
    *
    * @returns {Array<Reply>} Previous responses
    */
   get previousReplies() {
     const supersededUuids = this.supersededReplies.map(({ uuid }) => uuid)
+    const ignoredUuids = this.ignoredParentalReplies.map(({ uuid }) => uuid)
 
     return (this.#allDeliveredReplies ?? []).filter(
       (reply) =>
         reply.isInvalidated ||
         reply.hasExpired ||
-        supersededUuids.includes(reply.uuid)
+        supersededUuids.includes(reply.uuid) ||
+        ignoredUuids.includes(reply.uuid)
     )
   }
 
@@ -1650,11 +1729,16 @@ export class PatientProgramme extends BaseModel {
    * each respondent, and ignoring any that say nothing about consent, so they
    * can’t conflict with a response that does
    *
+   * If consent isn’t sought from parents, only the young person’s own
+   * responses count
+   *
    * @returns {Array<Reply>} Responses, newest first
    */
   get repliesCountingTowardsConsent() {
+    const ignoredUuids = this.ignoredParentalReplies.map(({ uuid }) => uuid)
     const repliesWithDecision = (this.replies ?? []).filter(
-      ({ decision }) => decision !== ReplyDecision.NoResponse
+      ({ decision, uuid }) =>
+        decision !== ReplyDecision.NoResponse && !ignoredUuids.includes(uuid)
     )
 
     return getLatestReplyFromEachRespondent(repliesWithDecision)
@@ -1988,18 +2072,26 @@ export class PatientProgramme extends BaseModel {
   }
 
   /**
-   * Can either vaccine be administered
+   * Can the injected vaccine be given instead of the nasal spray
    *
-   * @returns {boolean|undefined} Either vaccine be administered
+   * Only programmes with a nasal spray (flu) have an alternative to fall back
+   * to when the child isn’t ready for it. For MMR, consent to the alternative
+   * (gelatine-free) vaccine means it’s the only vaccine that can be given.
+   *
+   * @returns {boolean|undefined} Injected vaccine can be given instead
    */
-  get canRecordAlternativeVaccine() {
-    const hasScreenedForNasal =
+  get canGiveInjectionInsteadOfNasalSpray() {
+    if (!this.programme?.hasIntranasalVaccine) {
+      return false
+    }
+
+    const hasScreenedForNasalOnly =
       this.screen === ScreenStatus.VaccinateIntranasalOnly
 
     return (
       this.hasConsentForInjection &&
       !this.hasConsentForAlternativeInjectionOnly &&
-      !hasScreenedForNasal
+      !hasScreenedForNasalOnly
     )
   }
 
@@ -2166,7 +2258,11 @@ export class PatientProgramme extends BaseModel {
   get canRecordVaccinationInSession() {
     return (
       this.canRecordVaccination &&
-      [PatientStatus.Due, PatientStatus.Deferred].includes(this.status)
+      [
+        PatientStatus.Due,
+        PatientStatus.SelfConsent,
+        PatientStatus.Deferred
+      ].includes(this.status)
     )
   }
 

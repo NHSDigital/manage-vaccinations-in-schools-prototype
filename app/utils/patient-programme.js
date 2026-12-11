@@ -104,11 +104,6 @@ export function getConfirmedConsentStatus(reply, programme) {
 export function getConsentStatus(patientProgramme) {
   const { programme } = patientProgramme
 
-  // If patient is 16+, assume consent given
-  if (patientProgramme.patient.isPost16) {
-    return ConsentStatus.Given
-  }
-
   // Get valid replies
   const validReplies = Object.values(patientProgramme.validReplies)
 
@@ -325,8 +320,36 @@ export function getHealthAnswersDescription(replies, session) {
  * @returns {string} Consent status description
  */
 export function getConsentStatusDescription(patientProgramme) {
+  const { patient } = patientProgramme
   const session = patientProgramme.lastPatientSession?.session
-  const replies = patientProgramme.repliesCountingTowardsConsent ?? []
+  const allReplies = patientProgramme.repliesCountingTowardsConsent ?? []
+
+  // A young person’s own response (after a Gillick assessment) overrides any
+  // from their parents, so only describe theirs. Parents’ responses are still
+  // listed on the page
+  const selfConsentReply = allReplies.find(
+    ({ hasSelfConsent }) => hasSelfConsent
+  )
+  const replies = selfConsentReply ? [selfConsentReply] : allReplies
+  const hasResponses = replies.length > 0
+
+  // If parents aren’t asked, only the young person’s own response counts, so
+  // until they respond, the key point is that they can
+  const isWaitingForSelfConsent =
+    !patientProgramme.usesParentalConsent && !hasResponses
+  if (isWaitingForSelfConsent) {
+    return `Mavis will not ask ${patient.firstName}’s parents for consent.`
+  }
+
+  // Without any responses, explain why there aren’t any yet
+  if (!hasResponses && !patient?.hasContactDetails) {
+    return `There are no contact details for this ${patient.childOrYoungPerson}.`
+  }
+
+  if (!hasResponses && session?.consentWindow === ConsentWindow.Opening) {
+    return session.formatted.consentWindowSentence
+  }
+
   const relationshipsOf = (repliesToName) =>
     filters.formatList(
       repliesToName.map((reply) => reply.relationship || 'Parent or guardian')
@@ -336,21 +359,9 @@ export function getConsentStatusDescription(patientProgramme) {
   const confirmedRefusers = refusers.filter(
     (reply) => reply.hasConfirmedRefusal
   )
-  const contactNames = filters.formatList(
+  const followUpNames = filters.formatList(
     patientProgramme.contactsRequestingFollowUp
   )
-
-  if (patientProgramme.patient?.isPost16) {
-    return `${patientProgramme.patient.firstName} is old enough to self-consent.`
-  }
-
-  if (!patientProgramme.patient?.hasContactDetails) {
-    return 'There are no contact details for this child.'
-  }
-
-  if (session?.consentWindow === ConsentWindow.Opening) {
-    return session?.formatted.consentWindowSentence
-  }
 
   switch (patientProgramme.consent) {
     case ConsentStatus.NoResponse:
@@ -363,7 +374,7 @@ export function getConsentStatusDescription(patientProgramme) {
     case ConsentStatus.Inconsistent:
       return 'You can only vaccinate if all respondents give consent.'
     case ConsentStatus.Declined:
-      return `${contactNames} would like to speak to a member of the team about other options for their child’s vaccination.`
+      return `${followUpNames} would like to speak to a member of the team about other options for their child’s vaccination.`
     case ConsentStatus.Given:
     case ConsentStatus.GivenForAlternativeInjection:
     case ConsentStatus.GivenForIntranasal:
@@ -406,7 +417,7 @@ export function getConsentRequestNeeds(patientProgramme, session) {
 
   const requestedAt = session.consentOpenAt
 
-  if (patientProgramme.patient?.isPost16) {
+  if (!patientProgramme.usesParentalConsentForSession(session)) {
     return {
       shouldRequest: false,
       reason: ConsentRequestReason.SelfConsent
@@ -483,7 +494,7 @@ function canSendConsentMessages(patientProgramme, session) {
     session.consentWindow === ConsentWindow.Open &&
     !session.isActive &&
     patient.hasContactDetails &&
-    !patient.isPost16 &&
+    patientProgramme.usesParentalConsentForSession(session) &&
     !patientProgramme.isVaccinated
   )
 }
@@ -640,7 +651,8 @@ export function getConsentRequestDescription(patientProgramme, session) {
     const reasonKey = getConsentRequestReasonKey(consentRequest.reason)
     const paragraphs = [
       __(
-        `patientSession.consentRequests.notRequested.${reasonKey}.${requestTense}`
+        `patientSession.consentRequests.notRequested.${reasonKey}.${requestTense}`,
+        { patient: patientProgramme.patient }
       )
     ]
 
@@ -666,14 +678,18 @@ export function getConsentRequestDescription(patientProgramme, session) {
     .filter((contactRelationship) => contactRelationship.hasContactDetails)
     .map((contactRelationship) => contactRelationship.fullNameAndRelationship)
   if (contactsToRequestFrom.length === 0) {
-    return __('patientSession.consentRequests.noContacts')
+    return __('patientSession.consentRequests.noContacts', {
+      patient: patientProgramme.patient
+    })
   }
 
   const paragraphs = []
 
   if (consentRequest.reason === ConsentRequestReason.SessionContactsRefusals) {
     paragraphs.push(
-      __(`patientSession.consentRequests.refusalIncluded.${requestTense}`)
+      __(`patientSession.consentRequests.refusalIncluded.${requestTense}`, {
+        patient: patientProgramme.patient
+      })
     )
   }
 
@@ -803,7 +819,9 @@ export function getScreenStatus(patientProgramme) {
 export function getScreenStatusDescription(patientProgramme) {
   const triageNote = patientProgramme.triageNotes.at(-1)
   const user = triageNote?.createdBy || { fullName: 'Jane Joy' }
-  const person = patientProgramme.patient.isPost16 ? 'child' : 'parent'
+  const person = patientProgramme.usesParentalConsent
+    ? 'parent'
+    : 'young person'
 
   // Without consent, there are no current health answers to triage
   if (!patientProgramme.consentGiven) {
@@ -947,7 +965,10 @@ export function getPatientStatus(patientProgramme) {
       return PatientStatus.Refused
 
     default:
-      return PatientStatus.Consent
+      // Without consent from parents, only the young person’s own consent counts
+      return patientProgramme.usesParentalConsent
+        ? PatientStatus.Consent
+        : PatientStatus.SelfConsent
   }
 }
 
@@ -982,6 +1003,8 @@ export function getPatientStatusDescription(patientProgramme) {
     case PatientStatus.Consent:
       // Don’t show full consent description as it’s shown directly below
       return `${patientProgramme.patientConsent}.`
+    case PatientStatus.SelfConsent:
+      return `${patientProgramme.patient?.firstName} is old enough to self-consent.`
   }
 }
 
@@ -993,8 +1016,10 @@ export function getPatientStatusDescription(patientProgramme) {
  */
 export function getPatientSchoolStatus(patientProgramme) {
   switch (patientProgramme.status) {
+    // Young people who can self-consent give their consent at the session
     case PatientStatus.Due:
     case PatientStatus.Triage:
+    case PatientStatus.SelfConsent:
       return PatientSchoolStatus.Ready
     case PatientStatus.Consent:
       return PatientSchoolStatus.NoResponse
@@ -1010,10 +1035,6 @@ export function getPatientSchoolStatus(patientProgramme) {
  * @returns {PatientConsentStatus|undefined} Patient consent status
  */
 export function getPatientConsentStatus(patientProgramme) {
-  if (patientProgramme.patient?.isPost16) {
-    return PatientConsentStatus.SelfConsent
-  }
-
   if (!patientProgramme.patient?.hasContactDetails) {
     return PatientConsentStatus.NoDetails
   }

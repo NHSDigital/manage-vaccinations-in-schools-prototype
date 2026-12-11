@@ -20,6 +20,7 @@
     },
     lastRowBorder: false,
     rows: summaryRows(reply, {
+      fullNameAndRelationship: {},
       programme: {
         href: reply.uri + "/new/programme" if isMultiProgrammeSession
       },
@@ -33,10 +34,8 @@
         label: __("reply.hasConsentForAlternativeVaccine." + ("flu" if reply.programme.hasIntranasalVaccine else "mmr") + ".label"),
         href: reply.uri + "/new/decision"
       } if reply.programme.alternativeVaccine,
-      canNotify: {
-        label: __("reply.contactRelationship.canNotify.label"),
-        value: reply.contactRelationship.canNotify,
-        href: reply.uri + "/new/can-notify"
+      canNotifyParents: {
+        href: reply.uri + ("/new/refusal-notification" if reply.decision == ReplyDecision.Refused else "/new/can-notify")
       } if reply.hasSelfConsent,
       refusalReason: {
         href: reply.uri + "/new/refusal-reason"
@@ -54,7 +53,7 @@
   {{ summaryList({
     card: {
       heading: {
-        text: __("child.label"),
+        text: __("child.youngPersonLabel") if reply.child.isPost16 else __("child.label"),
         size: "m"
       }
     },
@@ -109,7 +108,9 @@
     },
     rows: healthAnswerRows(
       reply.healthAnswers,
-      reply.uri + "/new/health-answers"
+      reply.uri + "/new/health-answers",
+      false,
+      reply.patient.isPost16
     )
   }) if reply.healthAnswers }}
 

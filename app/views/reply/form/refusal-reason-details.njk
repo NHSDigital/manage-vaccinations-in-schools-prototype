@@ -1,6 +1,8 @@
 {% extends "_layouts/form.njk" %}
 
-{% set title = __("reply.refusalReasonDetails.title." + reply.refusalReason) %}
+{% set title = __("reply.refusalReasonDetails.title." + reply.refusalReason, {
+  patient: reply.patient
+}) %}
 
 {% block form %}
   {{ textarea({
