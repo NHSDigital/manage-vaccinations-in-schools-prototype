@@ -42,10 +42,6 @@ export const patientSessionController = {
       ({ patientProgramme }) => patientProgramme.isVaccinated
     )
 
-    const due = patientSession.siblingPatientSessions.filter(
-      (patientSession) => patientSession.canRecordSessionOutcome
-    )
-
     const vaccineMethods = getAccountVaccineMethods(account, patientSession)
 
     // Do HCAs give this programme under a VGD in this session?
@@ -61,7 +57,8 @@ export const patientSessionController = {
 
     response.locals.options = {
       // Show outstanding vaccinations
-      showOutstandingVaccinations: vaccinated && due.length > 1,
+      showOutstandingVaccinations:
+        vaccinated && patientSession.outstandingVaccinations.length > 1,
       // Send a request to give consent (if none sent for this session yet,
       // including where a refusal stopped it, or the last one failed)
       canRequest: patientProgramme.canSendConsentRequestForSession(session),
