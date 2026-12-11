@@ -2921,6 +2921,9 @@ export const en = {
         'Add a phone number for {{contactRelationship.fullNameAndRelationship}}',
       hint: 'A phone number is needed to record consent given by phone'
     },
+    canNotifyParents: {
+      label: 'Notify parents'
+    },
     contactRelationship: {
       label: 'Contact',
       title: {

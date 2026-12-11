@@ -33,10 +33,8 @@
         label: __("reply.hasConsentForAlternativeVaccine." + ("flu" if reply.programme.hasIntranasalVaccine else "mmr") + ".label"),
         href: reply.uri + "/new/decision"
       } if reply.programme.alternativeVaccine,
-      canNotify: {
-        label: __("reply.contactRelationship.canNotify.label"),
-        value: reply.contactRelationship.canNotify,
-        href: reply.uri + "/new/can-notify"
+      canNotifyParents: {
+        href: reply.uri + ("/new/refusal-notification" if reply.decision == ReplyDecision.Refused else "/new/can-notify")
       } if reply.hasSelfConsent,
       refusalReason: {
         href: reply.uri + "/new/refusal-reason"

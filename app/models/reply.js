@@ -74,6 +74,7 @@ import { BaseModel } from './base.js'
  * @property {string} [refusalReasonOther] - Other refusal reason
  * @property {string} [refusalReasonDetails] - Refusal reason details
  * @property {boolean} [hasSelfConsent] - Reply given by child
+ * @property {boolean} [canNotifyParents] - Child wants parents told of reply
  * @property {string} [clinicAppointment_uuid] - Clinic appointment, if given by booking one
  * @property {string} [note] - Note about this response
  */
@@ -150,6 +151,9 @@ export class Reply extends BaseModel {
         : undefined
     this.method = options?.method
     this.hasSelfConsent = options?.hasSelfConsent || false
+    // A child responding for themselves has no contact record to keep this
+    // choice on, so it stays with their response
+    this.canNotifyParents = stringToBoolean(options?.canNotifyParents)
     this.clinicAppointment_uuid = options?.clinicAppointment_uuid
     this.note = options?.note || ''
 
@@ -299,6 +303,13 @@ export class Reply extends BaseModel {
    * @param {object} updates - Updates
    */
   set contactRelationship(updates) {
+    // Without a contact to update, `ContactRelationship.update` would create a
+    // blank one with an `undefined` key, which every other response without a
+    // contact would then find as theirs
+    if (!this.contactRelationship_uuid) {
+      return
+    }
+
     ContactRelationship.update(
       this.contactRelationship_uuid,
       updates,

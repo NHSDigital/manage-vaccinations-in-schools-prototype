@@ -16,6 +16,6 @@
       }
     },
     items: getBooleanItems(),
-    decorate: "reply.contactRelationship.canNotify"
+    decorate: "reply.canNotifyParents" if reply.hasSelfConsent else "reply.contactRelationship.canNotify"
   }) }}
 {% endblock %}
