@@ -37,6 +37,8 @@ import {
  *   for MMR
  * @param {boolean} [overrides.needsTriage] - Answers to health questions do (or
  *   do not) need triage
+ * @param {ReplyRefusal} [overrides.refusalReason] - Reason for refusing, if the
+ *   decision is to refuse
  * @returns {Consent|undefined} Consent
  */
 export function generateConsent(
@@ -114,7 +116,8 @@ export function generateConsent(
 
   const healthAnswers = generateHealthAnswers(vaccine, healthCondition)
   const triageNote = generateTriageNote(healthAnswers, healthCondition)
-  const refusalReason = getRefusalReason(programme.type, decision)
+  const refusalReason =
+    overrides.refusalReason ?? getRefusalReason(programme.type, decision)
 
   // If decision is declined then a follow-up consultation was requested
   const hasRequestedConsultation =
