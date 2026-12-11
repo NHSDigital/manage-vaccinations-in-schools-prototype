@@ -5,9 +5,10 @@
 
 {% macro questions(healthQuestions) %}
   {% for key, value in healthQuestions %}
+    {% set legend = __("healthQuestions." + key + ".label") %}
     {{ radios({
       fieldset: {
-        legend: __("healthQuestions." + key + ".label")
+        legend: legend | healthQuestionForYoungPerson if reply.patient.isPost16 else legend
       },
       hint: __("healthQuestions." + key + ".hint", vaccineName),
       items: [

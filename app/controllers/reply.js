@@ -359,7 +359,7 @@ export const replyController = {
       // Child can self consent if assessed as Gillick competent
       if (reply?.patientSession?.gillick?.competent === GillickCompetent.True) {
         response.locals.respondentItems.unshift({
-          text: `${patientProgramme.patient?.firstName} (child)`,
+          text: `${patientProgramme.patient?.firstName} (${patientProgramme.patient?.childOrYoungPerson})`,
           value: 'self'
         })
       }

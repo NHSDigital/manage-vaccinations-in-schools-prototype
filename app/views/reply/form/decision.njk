@@ -49,7 +49,7 @@
         conditional: {
           html: radios({
             fieldset: {
-              legend: __("reply.hasConsentForAlternativeVaccine.mmr.title")
+              legend: __("reply.hasConsentForAlternativeVaccine.mmr.title", { patient: reply.patient })
             },
             hint: __("reply.hasConsentForAlternativeVaccine.mmr.hint"),
             items: [

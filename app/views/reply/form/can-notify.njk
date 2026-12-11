@@ -1,6 +1,6 @@
 {% extends "_layouts/form.njk" %}
 
-{% set title = __("contactRelationship.canNotify.title") %}
+{% set title = __("contactRelationship.canNotify.title", { patient: reply.patient }) %}
 
 {% block form %}
   {{ radios({

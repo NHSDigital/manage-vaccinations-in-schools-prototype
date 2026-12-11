@@ -57,7 +57,9 @@
         dose: {},
         sequence: {},
         batch: {},
-        identifiedBy: {},
+        identifiedBy: {
+          label: __("vaccination.identifiedBy.youngPersonLabel") if vaccination.patient.isPost16
+        },
         assessedBy: {},
         administeredBy: {},
         administeredAt: {},

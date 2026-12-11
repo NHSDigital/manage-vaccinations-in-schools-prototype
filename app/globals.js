@@ -20,6 +20,7 @@ import { getPsdUsageText, getSessionActivityCount } from './utils/session.js'
 import {
   camelToKebabCase,
   formatHealthAnswer,
+  formatHealthQuestionForYoungPerson,
   formatLink,
   formatMarkdown
 } from './utils/string.js'
@@ -398,9 +399,15 @@ export default () => {
    * @param {object} healthAnswers - Health answers
    * @param {string} edit - Edit link
    * @param {boolean} [isPublicFacing] - Use public-facing questions (‘your child’)
+   * @param {boolean} [isYoungPerson] - Ask about ‘the young person’ (aged 16 or over)
    * @returns {Array|undefined} Parameters for summary list component
    */
-  globals.healthAnswerRows = function (healthAnswers, edit, isPublicFacing) {
+  globals.healthAnswerRows = function (
+    healthAnswers,
+    edit,
+    isPublicFacing,
+    isYoungPerson
+  ) {
     if (healthAnswers.length === 0) {
       return
     }
@@ -426,6 +433,10 @@ export default () => {
         ? keyText.replace('the child', 'your child')
         : keyText
 
+      keyText = isYoungPerson
+        ? formatHealthQuestionForYoungPerson(keyText)
+        : keyText
+
       summaryRows.push({
         border: undefined,
         key: keyText,
@@ -435,7 +446,9 @@ export default () => {
             {
               href: edit.replace(`{{key}}`, camelToKebabCase(key)),
               text: 'Change',
-              visuallyHiddenText: healthQuestions[key].label
+              visuallyHiddenText: isYoungPerson
+                ? formatHealthQuestionForYoungPerson(healthQuestions[key].label)
+                : healthQuestions[key].label
             }
           ]
         })
