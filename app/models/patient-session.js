@@ -239,13 +239,19 @@ export class PatientSession extends BaseModel {
   }
 
   /**
-   * Get next activity, per programme
+   * Get programmes in this session that have consent and still need an
+   * outcome recorded
+   *
+   * Programmes where a young person can self-consent aren’t outstanding until
+   * their consent has been recorded
    *
    * @returns {Array<PatientSession>|undefined} Patient sessions per programme
    */
   get outstandingVaccinations() {
     return this.siblingPatientSessions?.filter(
-      ({ patientProgramme }) => patientProgramme.status === PatientStatus.Due
+      ({ canRecordSessionOutcome, patientProgramme }) =>
+        canRecordSessionOutcome &&
+        patientProgramme.status !== PatientStatus.SelfConsent
     )
   }
 
