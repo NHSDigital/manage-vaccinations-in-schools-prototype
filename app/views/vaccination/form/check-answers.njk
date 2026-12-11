@@ -3,7 +3,7 @@
 {% set confirmButtonText = __("vaccination.new.confirm") %}
 {% set title = __("vaccination.new.check-answers.title") %}
 {% if patientSession %}
-  {% set mismatchedMethods = vaccination.vaccine.method != vaccination.patientSession.patientProgramme.vaccine.method and not patientSession.patientProgramme.canRecordAlternativeVaccine %}
+  {% set mismatchedMethods = vaccination.vaccine.method != vaccination.patientSession.patientProgramme.vaccine.method and not patientSession.patientProgramme.canGiveInjectionInsteadOfNasalSpray %}
 {% endif %}
 
 {% block form %}

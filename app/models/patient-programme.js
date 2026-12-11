@@ -2072,18 +2072,26 @@ export class PatientProgramme extends BaseModel {
   }
 
   /**
-   * Can either vaccine be administered
+   * Can the injected vaccine be given instead of the nasal spray
    *
-   * @returns {boolean|undefined} Either vaccine be administered
+   * Only programmes with a nasal spray (flu) have an alternative to fall back
+   * to when the child isn’t ready for it. For MMR, consent to the alternative
+   * (gelatine-free) vaccine means it’s the only vaccine that can be given.
+   *
+   * @returns {boolean|undefined} Injected vaccine can be given instead
    */
-  get canRecordAlternativeVaccine() {
-    const hasScreenedForNasal =
+  get canGiveInjectionInsteadOfNasalSpray() {
+    if (!this.programme?.hasIntranasalVaccine) {
+      return false
+    }
+
+    const hasScreenedForNasalOnly =
       this.screen === ScreenStatus.VaccinateIntranasalOnly
 
     return (
       this.hasConsentForInjection &&
       !this.hasConsentForAlternativeInjectionOnly &&
-      !hasScreenedForNasal
+      !hasScreenedForNasalOnly
     )
   }
 

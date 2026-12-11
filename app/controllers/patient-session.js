@@ -121,9 +121,9 @@ export const patientSessionController = {
 
     // Vaccinator has permission to record using the alternative vaccine
     // and patient has consent to vaccinate using the alternative vaccine
-    response.locals.canRecordAlternativeVaccine =
+    response.locals.canGiveInjectionInsteadOfNasalSpray =
       vaccineMethods.includes(programme.alternativeVaccine?.method) &&
-      patientProgramme.canRecordAlternativeVaccine
+      patientProgramme.canGiveInjectionInsteadOfNasalSpray
 
     const view = request.path.split('/').at(-1)
     const isCurrent = (view, siblingPatientSession) =>
