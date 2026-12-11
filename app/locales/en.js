@@ -2924,6 +2924,9 @@ export const en = {
     canNotifyParents: {
       label: 'Notify parents'
     },
+    fullNameAndRelationship: {
+      label: 'Response from'
+    },
     contactRelationship: {
       label: 'Contact',
       title: {
