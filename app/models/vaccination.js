@@ -541,7 +541,7 @@ export class Vaccination extends BaseModel {
               return this.school && this.school.name
             case 'identifiedBy':
               return this.hasSelfIdentified
-                ? 'The child'
+                ? `The ${this.patient?.childOrYoungPerson || 'child'}`
                 : formatIdentifier(this.identifiedBy)
             default:
               return undefined

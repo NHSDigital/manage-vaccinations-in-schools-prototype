@@ -121,7 +121,7 @@
     {{ summaryList({
       card: {
         heading: {
-          text: __("child.label"),
+          text: __("child.youngPersonLabel") if reply.child.isPost16 else __("child.label"),
           size: "m"
         }
       },
@@ -146,7 +146,7 @@
           size: "m"
         }
       },
-      rows: healthAnswerRows(reply.healthAnswers)
+      rows: healthAnswerRows(reply.healthAnswers, null, false, reply.patient.isPost16)
     }) if reply.healthAnswers }}
   </div>
 {% endblock %}

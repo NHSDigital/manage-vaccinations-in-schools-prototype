@@ -53,7 +53,7 @@
   {{ summaryList({
     card: {
       heading: {
-        text: __("child.label"),
+        text: __("child.youngPersonLabel") if reply.child.isPost16 else __("child.label"),
         size: "m"
       }
     },
@@ -108,7 +108,9 @@
     },
     rows: healthAnswerRows(
       reply.healthAnswers,
-      reply.uri + "/new/health-answers"
+      reply.uri + "/new/health-answers",
+      false,
+      reply.patient.isPost16
     )
   }) if reply.healthAnswers }}
 

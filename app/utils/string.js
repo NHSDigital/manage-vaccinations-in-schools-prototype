@@ -98,6 +98,19 @@ export function formatHealthAnswer({ answer = 'No', details, relationship }) {
 }
 
 /**
+ * Word a health question for a young person giving their own answers
+ *
+ * Questions are written about ‘the child’ (or ‘your child’), which reads
+ * oddly when the young person is answering for themselves
+ *
+ * @param {string} question - Health question
+ * @returns {string} Health question about ‘the young person’
+ */
+export function formatHealthQuestionForYoungPerson(question) {
+  return question.replaceAll(/\b(the|your) child\b/g, 'the young person')
+}
+
+/**
  * Format highlight
  *
  * @param {string|number} string - String

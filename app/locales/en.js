@@ -246,6 +246,7 @@ export const en = {
   },
   child: {
     label: 'Child',
+    youngPersonLabel: 'Young person',
     nhsn: {
       label: 'NHS number'
     },
@@ -1956,7 +1957,7 @@ export const en = {
     },
     canNotify: {
       title:
-        'Does the child want their parent or guardian to get confirmation of the vaccination?',
+        'Does the {{patient.childOrYoungPerson}} want their parent or guardian to get confirmation of the vaccination?',
       label: 'Notify parent'
     }
   },
@@ -2938,7 +2939,7 @@ export const en = {
           parentalConsent:
             'Do you want to send {{contactRelationship.formatted.fullName}} an email and text message confirming their decision?',
           selfConsent:
-            'Do you want to send {{patient.firstName}}’s contacts an email and text message confirming their decision?'
+            'Do you want to send {{patient.childOrYoungPerson}}’s contacts an email and text message confirming their decision?'
         },
         label: 'Notify contacts'
       }
@@ -2946,7 +2947,8 @@ export const en = {
     programme: {
       label: 'Programme',
       title: {
-        Child: 'Which vaccination is {{patient.firstName}} giving consent for?',
+        Child:
+          'Which vaccination is the {{patient.childOrYoungPerson}} giving consent for?',
         ContactRelationship: 'Which vaccination are they giving consent for?'
       }
     },
@@ -2958,9 +2960,9 @@ export const en = {
       label: 'Response',
       title: {
         Child:
-          'Does {{patient.firstName}} agree to having the {{programme.vaccineName.sentenceCase}}?',
+          'Does the {{patient.childOrYoungPerson}} agree to having the {{programme.vaccineName.sentenceCase}}?',
         ContactRelationship:
-          'Do they agree to {{patient.firstName}} having the {{programme.vaccineName.sentenceCase}}?'
+          'Do they agree to the {{patient.childOrYoungPerson}} having the {{programme.vaccineName.sentenceCase}}?'
       },
       yes: {
         label: 'Yes'
@@ -2998,7 +3000,8 @@ export const en = {
       },
       mmr: {
         label: 'Consent given for gelatine-free vaccine only?',
-        title: 'Which type of MMR vaccine can the child have?',
+        title:
+          'Which type of MMR vaccine can the {{patient.childOrYoungPerson}} have?',
         hint: 'One type of MMR vaccine contains gelatine from pigs. An alternative MMR vaccine is available that does not contain gelatine.',
         yes: {
           label: 'Use only the vaccine that does not contain gelatine'
@@ -3028,27 +3031,15 @@ export const en = {
     refusalReasonDetails: {
       label: 'Refusal details',
       title: {
-        Child: {
-          [ReplyRefusal.GettingElsewhere]:
-            'Where will {{patient.firstName}} get their vaccination?',
-          [ReplyRefusal.Medical]:
-            'What medical reasons prevent {{patient.firstName}} from being vaccinated?'
-        },
-        ContactRelationship: {
-          [ReplyRefusal.GettingElsewhere]:
-            'Where will the child get their vaccination?',
-          [ReplyRefusal.Medical]:
-            'What medical reasons prevent the child from being vaccinated?'
-        }
+        [ReplyRefusal.GettingElsewhere]:
+          'Where will the {{patient.childOrYoungPerson}} get their vaccination?',
+        [ReplyRefusal.Medical]:
+          'What medical reasons prevent the {{patient.childOrYoungPerson}} from being vaccinated?'
       }
     },
     alreadyVaccinated: {
-      title: {
-        Child:
-          'When and where did {{patient.firstName}} get their vaccination?',
-        ContactRelationship:
-          'When and where did the child get their vaccination?'
-      }
+      title:
+        'When and where did the {{patient.childOrYoungPerson}} get their vaccination?'
     },
     note: {
       title: 'Notes',
@@ -4709,6 +4700,7 @@ export const en = {
     identifiedBy: {
       title: 'Did {{patient.firstName}} confirm their identity?',
       label: 'Child identified by',
+      youngPersonLabel: 'Young person identified by',
       name: {
         label: 'Name',
         title: 'What is the person’s name?'

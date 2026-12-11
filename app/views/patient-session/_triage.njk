@@ -17,7 +17,7 @@
 
     {{ summaryList({
       classes: "app-summary-list--full-width",
-      rows: healthAnswerRows(patientProgramme.consentHealthAnswers)
+      rows: healthAnswerRows(patientProgramme.consentHealthAnswers, null, false, patientProgramme.patient.isPost16)
     }) }}
   {% endcall %}
 {% endif %}

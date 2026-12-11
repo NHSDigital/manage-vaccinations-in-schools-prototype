@@ -40,6 +40,7 @@
         href: vaccination.uri + "/new/location"
       },
       identifiedBy: {
+        label: __("vaccination.identifiedBy.youngPersonLabel") if vaccination.patient.isPost16,
         href: vaccination.uri + "/new/identified-by"
       },
       assessedBy: {
@@ -80,6 +81,7 @@
             href: vaccination.uri + "/new/decline"
           },
           identifiedBy: {
+            label: __("vaccination.identifiedBy.youngPersonLabel") if vaccination.patient.isPost16,
             href: vaccination.uri + "/new/identified-by"
           },
           administeredAt: {
