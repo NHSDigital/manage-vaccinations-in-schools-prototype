@@ -2939,7 +2939,7 @@ export const en = {
           parentalConsent:
             'Do you want to send {{contactRelationship.formatted.fullName}} an email and text message confirming their decision?',
           selfConsent:
-            'Do you want to send {{patient.childOrYoungPerson}}’s contacts an email and text message confirming their decision?'
+            'Do you want to send the {{patient.childOrYoungPerson}}’s contacts an email and text message confirming their decision?'
         },
         label: 'Notify contacts'
       }
