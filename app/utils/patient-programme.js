@@ -1038,6 +1038,7 @@ export function getPatientConsentStatus(patientProgramme) {
     case ConsentStatus.Inconsistent:
       return PatientRefusedStatus.Conflict
     case ConsentStatus.Refused:
+    case ConsentStatus.FinalRefusal:
       return PatientRefusedStatus.Refusal
   }
 }
