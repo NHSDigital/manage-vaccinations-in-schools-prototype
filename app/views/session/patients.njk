@@ -7,6 +7,9 @@
 {% set caption = session.formatted.date
    + (" – " + session.formatted.yearGroups if session.type === SessionType.School)
 %}
+{% if account.isSchoolUser and view == "patients" %}
+  {% set view = "patientsSchoolUser" %}
+{% endif %}
 
 {% block content %}
   {% if (view == "record") and not session.isActive %}
@@ -26,10 +29,10 @@
           clear: session.uri + "/" + view,
           checkboxFilters: checkboxFilters,
           radioFilters: radioFilters,
+          hideAdvancedFilters: account.isSchoolUser,
           hideClinicStatuses: true,
           hidePatientIneligibleStatus: true,
           hideProgrammeStatuses: account.isSchoolUser,
-          showSchoolStatuses: account.isSchoolUser,
           showAdditionalProgrammes: session.type === SessionType.Clinic and (session.isPlanned or session.isActive) and view === 'patients',
           view: view
         }) }}
@@ -53,8 +56,6 @@
 
         {% if data.status and data.status != "none" %}
           {% set title = __("session." + view + ".label") + ": " + data.status %}
-        {% elif data.schoolStatus and data.schoolStatus != "none" %}
-          {% set title = __("session.patientsSchoolUser.label") + ": " + data.schoolStatus %}
         {% else %}
           {% set title = __("session." + view + ".title") %}
         {% endif %}
@@ -93,7 +94,9 @@
               text: __("session.patientsSchoolUser.download.label"),
               href: "#"
             }) }}
-            {{ __("session.patientsSchoolUser.download.hint") | nhsukMarkdown }}
+            {{ __mf("session.patientsSchoolUser.download.hint", {
+              count: results.count
+            }) | nhsukMarkdown if data.yearGroup }}
           </div>
         {% endif %}
 
@@ -119,14 +122,6 @@
               {% endif %}
             {% endfor %}
           {% endset %}
-
-          {% set schoolStatusHtml -%}
-            {% for patientSession in patientSession.siblingPatientSessions %}
-              {% if ids | includes(patientSession.programme_id) %}
-                {{ patientSession.patientProgramme.formatted.schoolStatus | nhsukMarkdown }}
-              {%- endif -%}
-            {%- endfor %}
-          {%- endset %}
 
           {% set instructionStatusHtml %}
             {% for patientSession in patientSession.siblingPatientSessions %}
@@ -175,9 +170,9 @@
                   href: (patientSession.uri + "/edit/registration?referrer=" + session.uri + "/" + view) if view == "patients" and patientSession.register != RegistrationStatus.Pending
                 } if showRegistration,
                 status: {
-                  label: __("patientSession.schoolStatus.label") if account.isSchoolUser else __("patientSession.status.label"),
-                  value: schoolStatusHtml if account.isSchoolUser else statusHtml
-                } if view != "instructions",
+                  label: __("patientSession.status.label"),
+                  value: statusHtml
+                } if view != "instructions" and not account.isSchoolUser,
                 additionalProgrammes: {
                   label: __("patientSession.additionalProgrammes.label"),
                   value: patientSession.formatted.additionalProgrammesToOffer

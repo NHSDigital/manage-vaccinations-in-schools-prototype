@@ -995,7 +995,7 @@ export function getPatientSchoolStatus(patientProgramme) {
   switch (patientProgramme.status) {
     case PatientStatus.Due:
     case PatientStatus.Triage:
-      return PatientSchoolStatus.Ready
+      return PatientSchoolStatus.Due
     case PatientStatus.Consent:
       return PatientSchoolStatus.NoResponse
     default:

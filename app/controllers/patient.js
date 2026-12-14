@@ -276,22 +276,6 @@ export const patientController = {
     response.locals.pages = getPagination(results, request.query)
     response.locals.query = request.query
 
-    // Year group filter options
-    if (account.isSchoolUser) {
-      response.locals.sortItems = [
-        {
-          text: 'Last name',
-          value: 'name',
-          checked: !sort || sort === 'name'
-        },
-        {
-          text: 'Date consent given',
-          value: 'date',
-          checked: sort === 'date'
-        }
-      ]
-    }
-
     // Programme filter options
     response.locals.programmeItems = programmes.map((programme) => ({
       text: programme.name,

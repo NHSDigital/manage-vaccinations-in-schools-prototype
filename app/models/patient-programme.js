@@ -43,7 +43,6 @@ import {
 import {
   getInstructionStatusProperties,
   getPatientClinicStatusProperties,
-  getPatientSchoolStatusProperties,
   getPatientStatusProperties
 } from '../utils/enum-properties.js'
 import { ordinal } from '../utils/number.js'
@@ -2287,15 +2286,6 @@ export class PatientProgramme extends BaseModel {
                   this.programme,
                   getPatientClinicStatusProperties(this.clinicStatus)
                 )
-              )
-            case 'schoolStatus':
-              return formatProgrammeStatus(
-                this.programme,
-                getPatientSchoolStatusProperties(this.schoolStatus),
-                this.schoolStatus === PatientSchoolStatus.Ready &&
-                  this.consentGivenDate
-                  ? `Consent given ${formatDate(this.consentGivenDate, { dateStyle: 'long' })}`
-                  : undefined
               )
             case 'instructionStatus': {
               const status = this.instructionStatus

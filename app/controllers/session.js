@@ -14,6 +14,7 @@ import {
   RecordVaccineCriteria,
   RegistrationStatus,
   SchoolPhase,
+  SessionAttendance,
   SessionPresetName,
   SessionPresets,
   SessionStatus,
@@ -61,27 +62,33 @@ export const sessionController = {
     const session = Session.findOne(session_id, data)
     response.locals.session = session
 
-    // School users can only see the children in a session
+    // School users can only see the children in a session and non-responders
     if (
       session &&
       account.isSchoolUser &&
-      request.path !== `/${session_id}/patients`
+      ![`/${session_id}/patients`, `/${session_id}/no-response`].includes(
+        request.path
+      )
     ) {
       return response.redirect(`${session.uri}/patients`)
     }
 
-    if (session && !session.isUnplanned && !account.isSchoolUser) {
+    if (session && !session.isUnplanned) {
       response.locals.defaultBatches = DefaultBatch.findAll(data).filter(
         (defaultBatch) => defaultBatch.session_id === session_id
       )
 
       response.locals.navigationItems = [
-        {
-          text: __('session.show.label'),
-          href: view !== undefined && session.uri,
-          ...(session.unmatchedConsents.length && { icon: 'alert' }),
-          current: view === undefined
-        },
+        ...(!account.isSchoolUser
+          ? [
+              {
+                text: __('session.show.label'),
+                href: view !== undefined && session.uri,
+                ...(session.unmatchedConsents.length && { icon: 'alert' }),
+                current: view === undefined
+              }
+            ]
+          : []),
         ...(session.type === SessionType.Clinic &&
         session.clinicType !== ClinicType.DropIn
           ? [
@@ -101,13 +108,15 @@ export const sessionController = {
         ].includes(session.status)
           ? [
               {
-                text: __('session.patients.label'),
+                text: account.isSchoolUser
+                  ? __('session.patientsSchoolUser.label')
+                  : __('session.patients.label'),
                 href: view !== 'patients' && `${session.uri}/patients`,
                 current: view === 'patients'
               }
             ]
           : []),
-        ...(session.psdUsage !== PsdUsage.None
+        ...(!account.isSchoolUser && session.psdUsage !== PsdUsage.None
           ? [
               {
                 text: __('session.instructions.label'),
@@ -116,12 +125,21 @@ export const sessionController = {
               }
             ]
           : []),
-        ...(session.isActive
+        ...(!account.isSchoolUser && session.isActive
           ? [
               {
                 text: __('session.record.label'),
                 href: view !== 'record' && `${session.uri}/record`,
                 current: view === 'record'
+              }
+            ]
+          : []),
+        ...(account.isSchoolUser
+          ? [
+              {
+                text: __('session.no-response.label'),
+                href: view !== 'no-response' && `${session.uri}/no-response`,
+                current: view === 'no-response'
               }
             ]
           : [])
@@ -165,7 +183,11 @@ export const sessionController = {
   show(request, response) {
     let { view } = request.params
 
-    if (['instructions', 'patients', 'record'].includes(String(view))) {
+    if (
+      ['instructions', 'no-response', 'patients', 'record'].includes(
+        String(view)
+      )
+    ) {
       view = 'patients'
     } else if (!view) {
       view = 'show'
@@ -326,7 +348,7 @@ export const sessionController = {
    */
   readPatientSessions(request, response, next) {
     const { view } = request.params
-    const { canBeOfferedCatchUps, option, q, programme_id, sort, yearGroup } =
+    const { canBeOfferedCatchUps, option, q, programme_id, yearGroup } =
       request.query
     const { data } = request.session
     const { account, session, team } = response.locals
@@ -338,7 +360,7 @@ export const sessionController = {
       !account.isSchoolUser
 
     response.locals.showRegistration = showRegistration
-    response.locals.view = account.isSchoolUser ? 'patientsSchoolUser' : view
+    response.locals.view = view
 
     let results = session.patientSessions
 
@@ -383,8 +405,6 @@ export const sessionController = {
       patientRefused: request.query.patientRefused || 'none',
       patientTriage: request.query.patientTriage || 'none',
       patientVaccinated: request.query.patientVaccinated || 'none',
-      schoolStatus:
-        (account.isSchoolUser && request.query.schoolStatus) || 'none',
       vaccineCriteria: request.query.vaccineCriteria || 'none'
     }
 
@@ -467,6 +487,25 @@ export const sessionController = {
     // Remove patient sessions where outcome returns false
     results = results.filter((patientSession) => patientSession[view] !== false)
 
+    // Schools: Show patients to bring to session, based on attendance option
+    if (account.isSchoolUser && view === 'patients') {
+      results = results.filter(({ patientProgramme, session }) =>
+        session.attendance === SessionAttendance.All
+          ? [PatientSchoolStatus.Due, PatientSchoolStatus.NoResponse].includes(
+              patientProgramme.schoolStatus
+            )
+          : patientProgramme.schoolStatus === PatientSchoolStatus.Due
+      )
+    }
+
+    // Schools: Show patients without a consent response
+    if (account.isSchoolUser && view === 'no-response') {
+      results = results.filter(
+        ({ patientProgramme }) =>
+          patientProgramme.schoolStatus === PatientSchoolStatus.NoResponse
+      )
+    }
+
     // Only show patients ready to vaccinate, and that a user can vaccinate
     if (view === 'record') {
       results = results.filter(
@@ -489,35 +528,6 @@ export const sessionController = {
 
     // Show only one patient session per patient
     results = _.uniqBy(results, 'patient.nhsn')
-
-    // School users viewing ‘Bring to session’ can sort by date consent given
-    const canSortByConsentDate =
-      account.isSchoolUser && filters.schoolStatus === PatientSchoolStatus.Ready
-
-    if (canSortByConsentDate && sort === 'date') {
-      // Most recent consent given date across selected programmes
-      const ids =
-        programme_ids || session.programmes.map((programme) => programme.id)
-
-      const latestConsentGivenDate = (patientSession) =>
-        patientSession.siblingPatientSessions
-          .filter(({ programme_id }) => ids.includes(programme_id))
-          .map(({ patientProgramme }) => patientProgramme?.consentGivenDate)
-          .filter(Boolean)
-          .sort((a, b) => getDateValueDifference(b, a))[0]
-
-      // Sort is stable, so ties stay ordered by last name
-      results.sort((a, b) => {
-        const dateA = latestConsentGivenDate(a)
-        const dateB = latestConsentGivenDate(b)
-
-        // Children without a consent date go last
-        if (!dateA) return dateB ? 1 : 0
-        if (!dateB) return -1
-
-        return getDateValueDifference(dateB, dateA)
-      })
-    }
 
     // Results
     response.locals.results = getResults(results, request.query)
@@ -570,22 +580,6 @@ export const sessionController = {
       }
     }
 
-    // Sort options (only when filtering by ‘Bring to session’)
-    if (canSortByConsentDate) {
-      response.locals.sortItems = [
-        {
-          text: 'Last name',
-          value: 'name',
-          checked: !sort || sort === 'name'
-        },
-        {
-          text: 'Date consent given',
-          value: 'date',
-          checked: sort === 'date'
-        }
-      ]
-    }
-
     response.locals.checkboxFilters = checkboxFilters[view]
     response.locals.radioFilters = radioFilters[view]
 
@@ -620,7 +614,6 @@ export const sessionController = {
     delete data.programme_id
     delete data.q
     delete data.register
-    delete data.schoolStatus
     delete data.sort
     delete data.status
     delete data.vaccineCriteria
@@ -637,15 +630,7 @@ export const sessionController = {
 
     const params = getFilterParams(
       request,
-      [
-        'clinicStatus',
-        'instructionStatus',
-        'q',
-        'register',
-        'schoolStatus',
-        'sort',
-        'status'
-      ],
+      ['clinicStatus', 'instructionStatus', 'q', 'register', 'sort', 'status'],
       [
         'canBeOfferedCatchUps',
         'option',
