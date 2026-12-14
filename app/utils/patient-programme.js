@@ -1035,6 +1035,11 @@ export function getPatientSchoolStatus(patientProgramme) {
  * @returns {PatientConsentStatus|undefined} Patient consent status
  */
 export function getPatientConsentStatus(patientProgramme) {
+  // We don't yet *request* consent from young people, so it's an n/a for them
+  if (patientProgramme.status === PatientStatus.SelfConsent) {
+    return undefined
+  }
+
   if (!patientProgramme.patient?.hasContactDetails) {
     return PatientConsentStatus.NoDetails
   }
