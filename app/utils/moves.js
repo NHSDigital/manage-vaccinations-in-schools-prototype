@@ -39,9 +39,7 @@ export function createMoves(moves, context) {
 /**
  * Create school moves reported by an upload
  *
- * Replaces any moves reported by a previous file. Finding moves can change
- * which records an upload includes (pupils leaving a school are not in its
- * class list), so the upload’s records are updated too.
+ * Replaces any moves reported by a previous file.
  *
  * @param {Upload} upload - Upload
  * @param {object} context - Context
@@ -50,11 +48,7 @@ export function createMoves(moves, context) {
 export function createUploadMoves(upload, context) {
   deleteUploadMoves(upload.id, context)
 
-  const { records, moves } = generateUploadMoves(
-    upload,
-    Patient.findAll(context)
-  )
-  upload.records = records
+  const moves = generateUploadMoves(upload, Patient.findAll(context))
 
   return createMoves(moves, context)
 }

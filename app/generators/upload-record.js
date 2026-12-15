@@ -1,10 +1,139 @@
 import { fakerEN_GB as faker } from '@faker-js/faker'
 
-import { Gender, UploadRecordMatch, UploadRecordOutcome } from '../enums.js'
+import schoolsData from '../datasets/schools.js'
+import {
+  Gender,
+  UploadRecordMatch,
+  UploadRecordOutcome,
+  UploadType
+} from '../enums.js'
 import { UploadRecord } from '../models.js'
 
 import { generateChildFirstName } from './name.js'
 import { defaultUploadProfile } from './upload-profile.js'
+
+/**
+ * Get IDs of schools with patients, grouped by school phase
+ * Home-educated children and children at unknown schools have no phase, so
+ * are not included
+ *
+ * @param {Array<Patient>} patients - Patient records
+ * @returns {Map<string, Array<string>>} School IDs, keyed by phase
+ */
+function getSchoolIdsByPhase(patients) {
+  const schoolIdsByPhase = new Map()
+
+  for (const school_id of new Set(patients.map(({ school_id }) => school_id))) {
+    const phase = schoolsData.find(({ id }) => id === school_id)?.phase
+    if (phase) {
+      schoolIdsByPhase.set(phase, [
+        ...(schoolIdsByPhase.get(phase) || []),
+        school_id
+      ])
+    }
+  }
+
+  return schoolIdsByPhase
+}
+
+/**
+ * Generate the file a user uploads
+ *
+ * Starting from the children who should be in the file (the upload’s
+ * records), makes it a little out of date, as real files are:
+ *
+ * - Class lists: leaves out 1–5 pupils, and includes 1–5 pupils who Mavis
+ *   records as attending another school, in the year groups uploaded for
+ * - Child records: gives 3–8 children a different school (of the same phase,
+ *   from schools that already have patients, so every school is in Mavis)
+ *
+ * School moves are then worked out from who is in the file. Only files that
+ * passed validation and data checks are compared with records in Mavis.
+ *
+ * @param {Upload} upload - Upload
+ * @param {Array<Patient>} patients - All patient records
+ * @returns {Array<UploadRecord>} Records in the file
+ */
+export function generateUploadFile(upload, patients) {
+  if (!upload.hasPassedChecks) {
+    return upload.records
+  }
+
+  switch (upload.type) {
+    case UploadType.School: {
+      const yearGroups = (upload.yearGroups || []).map(Number)
+
+      const leftOut = new Set(
+        faker.helpers
+          .arrayElements(upload.records, { min: 1, max: 5 })
+          .map(({ patient_uuid }) => patient_uuid)
+      )
+
+      const fromOtherSchools = faker.helpers.arrayElements(
+        patients.filter(
+          (patient) =>
+            patient.school_id !== upload.school_id &&
+            yearGroups.includes(patient.yearGroup)
+        ),
+        { min: 1, max: 5 }
+      )
+
+      return [
+        ...upload.records.filter(
+          ({ patient_uuid }) => !leftOut.has(patient_uuid)
+        ),
+        ...fromOtherSchools.map(
+          ({ uuid }) => new UploadRecord({ patient_uuid: uuid }, upload.context)
+        )
+      ]
+    }
+    case UploadType.Cohort: {
+      const patientsByUuid = new Map(
+        patients.map((patient) => [patient.uuid, patient])
+      )
+      const schoolIdsByPhase = getSchoolIdsByPhase(patients)
+
+      // Other schools a patient could move to
+      const getOtherSchoolIds = (patient) => {
+        for (const schoolIds of schoolIdsByPhase.values()) {
+          if (schoolIds.includes(patient.school_id)) {
+            return schoolIds.filter((id) => id !== patient.school_id)
+          }
+        }
+
+        return []
+      }
+
+      const moving = new Set(
+        faker.helpers.arrayElements(
+          upload.records.filter(
+            ({ patient_uuid }) =>
+              getOtherSchoolIds(patientsByUuid.get(patient_uuid)).length > 0
+          ),
+          { min: 3, max: 8 }
+        )
+      )
+
+      return upload.records.map((record) => {
+        if (!moving.has(record)) {
+          return record
+        }
+
+        const patient = patientsByUuid.get(record.patient_uuid)
+
+        return new UploadRecord(
+          {
+            ...record,
+            school_id: faker.helpers.arrayElement(getOtherSchoolIds(patient))
+          },
+          upload.context
+        )
+      })
+    }
+    default:
+      return upload.records
+  }
+}
 
 /**
  * Generate the value in a file for a field that differs from Mavis

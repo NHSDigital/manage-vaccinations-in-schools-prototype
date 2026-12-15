@@ -1,5 +1,5 @@
 import { UploadRecordMatch, UploadRecordOutcome } from '../enums.js'
-import { Patient } from '../models.js'
+import { Patient, School } from '../models.js'
 import { stringToBoolean } from '../utils/string.js'
 
 import { BaseModel } from './base.js'
@@ -13,6 +13,8 @@ import { BaseModel } from './base.js'
  * @property {boolean} [pdsMatch] - Matched to a PDS record
  * @property {object} [changes] - Values in the file that differ from the
  *   record in Mavis, keyed by field
+ * @property {string} [school_id] - School in the file, if a child record that
+ *   says which school the child attends (class lists are for one school)
  */
 
 /**
@@ -39,6 +41,12 @@ export class UploadRecord extends BaseModel {
 
     /** @type {Patient|undefined} */
     this.patient
+
+    /** @type {string|undefined} */
+    this.school_id
+
+    /** @type {School|undefined} */
+    this.school
 
     this.outcome = options?.outcome || UploadRecordOutcome.Unchanged
     this.matchedOn = options?.matchedOn
@@ -88,6 +96,7 @@ export class UploadRecord extends BaseModel {
 }
 
 UploadRecord.relate('patient_uuid', () => Patient, 'patient')
+UploadRecord.relate('school_id', () => School, 'school')
 
 /**
  * @import { BaseModelOptions } from './base.js'
