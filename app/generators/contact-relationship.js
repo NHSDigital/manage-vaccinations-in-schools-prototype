@@ -368,18 +368,14 @@ export function generateUploadContactChanges(
     (patient) => inUpload.has(patient.uuid) && !patient.isSensitive
   )
 
-  // Parents in Mavis who the file adds a phone number or email address for
-  const contactRelationships = uploadPatients
-    .flatMap((patient) =>
-      patient.contactRelationships.filter(({ uuid }) =>
-        patient.contactRelationship_uuids.includes(uuid)
-      )
+  // Parents in Mavis whose phone number or email address differs in the file.
+  // As in Mavis, the file’s value replaces the one in Mavis, or is added if
+  // Mavis doesn’t have one.
+  const contactRelationships = uploadPatients.flatMap((patient) =>
+    patient.contactRelationships.filter(({ uuid }) =>
+      patient.contactRelationship_uuids.includes(uuid)
     )
-    .filter(
-      (contactRelationship) =>
-        !contactRelationship.firstActiveContact(ContactType.Phone) ||
-        !contactRelationship.firstActiveContact(ContactType.Email)
-    )
+  )
 
   const updated = {}
   for (const contactRelationship of faker.helpers.arrayElements(
@@ -387,22 +383,18 @@ export function generateUploadContactChanges(
     profile.contacts.updated
   )) {
     const [firstName, ...lastNames] = contactRelationship.fullName.split(' ')
+    const types = faker.helpers.arrayElements(
+      [ContactType.Phone, ContactType.Email],
+      { min: 1, max: 2 }
+    )
 
-    updated[contactRelationship.uuid] = []
-
-    if (!contactRelationship.firstActiveContact(ContactType.Phone)) {
-      updated[contactRelationship.uuid].push({
-        type: ContactType.Phone,
-        value: generatePhoneNumber()
-      })
-    }
-
-    if (!contactRelationship.firstActiveContact(ContactType.Email)) {
-      updated[contactRelationship.uuid].push({
-        type: ContactType.Email,
-        value: generateEmailAddress(firstName, lastNames.join(' '))
-      })
-    }
+    updated[contactRelationship.uuid] = types.map((type) => ({
+      type,
+      value:
+        type === ContactType.Phone
+          ? generatePhoneNumber()
+          : generateEmailAddress(firstName, lastNames.join(' '))
+    }))
   }
 
   // Parents in the file who aren’t in Mavis

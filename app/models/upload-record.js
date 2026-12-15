@@ -1,8 +1,59 @@
+import _ from 'lodash'
+
 import { UploadRecordMatch, UploadRecordOutcome } from '../enums.js'
 import { Patient, School } from '../models.js'
 import { stringToBoolean } from '../utils/string.js'
 
 import { BaseModel } from './base.js'
+
+/**
+ * Details Mavis matches a record on, when it isn’t matched on NHS number
+ * Three of the four need to match, or all of the first three if the record
+ * has no postcode.
+ */
+const DEMOGRAPHICS = {
+  firstName: 'first name',
+  lastName: 'last name',
+  dob: 'date of birth',
+  postcode: 'postcode'
+}
+
+/**
+ * Normalise a value, so differences in case and spacing don’t count
+ *
+ * @param {*} value - Value
+ * @returns {string} Normalised value
+ */
+const normalise = (value) =>
+  String(value ?? '')
+    .replace(/\s/g, '')
+    .toLowerCase()
+
+/**
+ * Get the details used to match a record that differ from the child’s record
+ * in Mavis
+ *
+ * @param {Patient} patient - Patient record in Mavis
+ * @param {Record<string, any>} changes - Values in the file that differ from
+ *   Mavis
+ * @returns {Array<string>} Details that differ (for example, `dob`)
+ */
+export function getUnmatchedDemographics(patient, changes) {
+  const values = {
+    firstName: [patient.firstName, changes.firstName],
+    lastName: [patient.lastName, changes.lastName],
+    dob: [
+      patient.dob && new Date(patient.dob).toDateString(),
+      changes.dob && new Date(changes.dob).toDateString()
+    ],
+    postcode: [patient.address?.postalCode, changes.address?.postalCode]
+  }
+
+  return Object.keys(DEMOGRAPHICS).filter((key) => {
+    const [before, after] = values[key]
+    return after !== undefined && normalise(before) !== normalise(after)
+  })
+}
 
 /**
  * @typedef {BaseModelOptions & object} UploadRecordOptions
@@ -92,6 +143,33 @@ export class UploadRecord extends BaseModel {
    */
   get isCloseMatch() {
     return this.outcome === UploadRecordOutcome.CloseMatch
+  }
+
+  /**
+   * Get why a record was matched to a record in Mavis on its demographics
+   * For example, ‘Matched on first name, last name and date of birth.
+   * Postcode does not match.’
+   *
+   * @returns {string|undefined} Reason
+   */
+  get matchReason() {
+    if (this.matchedOn !== UploadRecordMatch.Demographics || !this.patient) {
+      return
+    }
+
+    const unmatched = getUnmatchedDemographics(this.patient, this.changes)
+    const matched = Object.keys(DEMOGRAPHICS).filter(
+      (key) => !unmatched.includes(key)
+    )
+    const list = (keys) =>
+      new Intl.ListFormat('en-GB').format(keys.map((key) => DEMOGRAPHICS[key]))
+
+    const reason = `Matched on ${list(matched)}.`
+    if (unmatched.length === 0) {
+      return reason
+    }
+
+    return `${reason} ${_.upperFirst(list(unmatched))} does not match.`
   }
 }
 

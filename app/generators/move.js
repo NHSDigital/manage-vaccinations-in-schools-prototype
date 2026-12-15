@@ -7,6 +7,23 @@ import { Move } from '../models.js'
 const UNKNOWN_SCHOOL_URN = '888888'
 
 /**
+ * School move needs review by a SAIS team
+ * As in Mavis, moves for new children, and for children without a known
+ * school, are made straight away, so aren’t reported by the upload.
+ *
+ * @param {UploadRecord} record - Record in the file
+ * @param {Patient} patient - Patient moving school
+ * @returns {boolean} School move needs review
+ */
+function moveNeedsReview(record, patient) {
+  return (
+    !record.isNew &&
+    Boolean(patient.school_id) &&
+    patient.school_id !== UNKNOWN_SCHOOL_URN
+  )
+}
+
+/**
  * Generate a school move reported by an upload
  *
  * @param {Upload} upload - Upload reporting move
@@ -46,6 +63,9 @@ function generateMove(upload, patient, from_urn, to_urn) {
  * - Moving (child records): children whose school in the file differs from
  *   the one in Mavis
  *
+ * Moves for new children, and children without a known school, aren’t
+ * reported, as Mavis makes them without review.
+ *
  * Vaccination records don’t include a child’s school, so never report moves.
  *
  * @param {Upload} upload - Upload
@@ -63,8 +83,14 @@ export function generateUploadMoves(upload, patients) {
       const inClassList = new Set(upload.patient_uuids)
 
       const joining = upload.records
+        .filter((record) => {
+          const patient = patientsByUuid.get(record.patient_uuid)
+          return (
+            patient.school_id !== upload.school_id &&
+            moveNeedsReview(record, patient)
+          )
+        })
         .map(({ patient_uuid }) => patientsByUuid.get(patient_uuid))
-        .filter((patient) => patient.school_id !== upload.school_id)
 
       const leaving = patients.filter(
         (patient) =>
@@ -85,9 +111,13 @@ export function generateUploadMoves(upload, patients) {
     }
     case UploadType.Cohort:
       return upload.records
-        .filter(({ patient_uuid, school_id }) => {
-          const patient = patientsByUuid.get(patient_uuid)
-          return school_id && school_id !== patient.school_id
+        .filter((record) => {
+          const patient = patientsByUuid.get(record.patient_uuid)
+          return (
+            record.school_id &&
+            record.school_id !== patient.school_id &&
+            moveNeedsReview(record, patient)
+          )
         })
         .map(({ patient_uuid, school_id }) => {
           const patient = patientsByUuid.get(patient_uuid)
@@ -99,5 +129,5 @@ export function generateUploadMoves(upload, patients) {
 }
 
 /**
- * @import { Patient, Upload } from '../models.js'
+ * @import { Patient, Upload, UploadRecord } from '../models.js'
  */

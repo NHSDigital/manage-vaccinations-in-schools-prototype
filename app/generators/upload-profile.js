@@ -22,6 +22,8 @@ import _ from 'lodash'
  *   Mavis, which approving the upload updates without needing review
  * @property {Record<string, number>} closeMatchFields - Chance each field
  *   differs in a close match (at least one always does)
+ * @property {number} twinRate - Chance a close match matched on demographics
+ *   is a twin, matched to their sibling
  * @property {number} nhsNumberMatchRate - Chance a record that matches a
  *   record in Mavis was matched on NHS number, rather than on demographics
  * @property {number} pdsMatchRate - Chance a record with an NHS number
@@ -35,8 +37,13 @@ import _ from 'lodash'
 
 /**
  * Default mix of changes an upload finds
- * Records that aren’t new, close matches or updated are unchanged. No parents
- * are added, as before records were stored per upload.
+ * Records that aren’t new, close matches or updated are unchanged. A few
+ * children already in Mavis have a parent in the file who isn’t.
+ *
+ * Based on class lists uploaded in November 2026: about 20% of rows were close
+ * matches, mostly differing in names or addresses. A file can’t differ in
+ * NHS number: records are only matched on demographics to records without
+ * one.
  *
  * @type {UploadProfile}
  */
@@ -46,22 +53,23 @@ export const defaultUploadProfile = {
     fromOtherSchools: { min: 1, max: 5 },
     differentSchool: { min: 3, max: 8 }
   },
-  newRate: 0.5,
-  closeMatchRate: 0.05,
+  newRate: 0.05,
+  closeMatchRate: 0.2,
   updatedRate: 0.1,
   closeMatchFields: {
-    firstName: 0.2,
-    dob: 0.3,
-    gender: 0.1,
-    address: 0.2,
-    nhsn: 0.1,
-    yearGroup: 0.3,
-    registrationGroup: 0.2
+    firstName: 0.4,
+    lastName: 0.2,
+    dob: 0.05,
+    gender: 0.03,
+    address: 0.4,
+    yearGroup: 0.05,
+    registrationGroup: 0.15
   },
+  twinRate: 0.1,
   nhsNumberMatchRate: 0.9,
   pdsMatchRate: 0.98,
   contacts: {
-    added: { min: 0, max: 0 },
+    added: { min: 1, max: 3 },
     updated: { min: 1, max: 5 }
   }
 }
