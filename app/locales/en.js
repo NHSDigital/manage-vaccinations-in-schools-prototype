@@ -4348,6 +4348,7 @@ export const en = {
     },
     yearGroups: {
       label: 'Year groups',
+      hint: 'You must include all children in each selected year group',
       title: 'Which year groups are included in this class list?',
       titleSchoolUser:
         'Which year groups are you sending pupil information for?'
@@ -4436,11 +4437,11 @@ export const en = {
       title: 'What type of records are you uploading?',
       hint: {
         Cohort:
-          'Adds children to your area or updates records for children already in your area. Can be for multiple children or individual children.',
+          'Use this to add and update children across your area, including home-educated children. You can upload details for one child or multiple children.',
         Report:
-          'Updates children’s records with previous vaccinations recorded elsewhere. Also uploads records from an offline spreadsheet used when working offline during a vaccination session.',
+          'Use this to update the list of children and their parent contacts in selected year groups at one school.',
         School:
-          'Updates the list of children at a school. Can be for all year groups or selected year groups. Must include all children in the year groups you select.'
+          'Use this to add records of vaccinations given elsewhere or in previous years, or recorded on a spreadsheet during an offline session.'
       }
     },
     status: {
