@@ -2,7 +2,7 @@ import { fakerEN_GB as faker } from '@faker-js/faker'
 
 import schoolsData from '../datasets/schools.js'
 import { MoveSource, UploadType } from '../enums.js'
-import { Move } from '../models.js'
+import { Move, UploadRecord } from '../models.js'
 
 /**
  * URN used for children whose school is not known
@@ -81,8 +81,8 @@ function getSchoolIdsByPhase(patients) {
  *
  * @param {Upload} upload - Class list upload
  * @param {Array<Patient>} patients - All patient records
- * @returns {{ patient_uuids: Array<string>, moves: Array<Move> }} Patient
- *   records in the class list, and moves it reports
+ * @returns {{ records: Array<UploadRecord>, moves: Array<Move> }} Records
+ *   in the class list, and moves it reports
  */
 function generateClassListMoves(upload, patients) {
   const yearGroups = (upload.yearGroups || []).map(Number)
@@ -109,9 +109,13 @@ function generateClassListMoves(upload, patients) {
   const leavingUuids = new Set(leaving.map(({ uuid }) => uuid))
 
   return {
-    patient_uuids: [
-      ...upload.patient_uuids.filter((uuid) => !leavingUuids.has(uuid)),
-      ...joining.map(({ uuid }) => uuid)
+    records: [
+      ...upload.records.filter(
+        ({ patient_uuid }) => !leavingUuids.has(patient_uuid)
+      ),
+      ...joining.map(
+        ({ uuid }) => new UploadRecord({ patient_uuid: uuid }, upload.context)
+      )
     ],
     moves: [
       ...joining.map((patient) =>
@@ -135,8 +139,8 @@ function generateClassListMoves(upload, patients) {
  *
  * @param {Upload} upload - Cohort upload
  * @param {Array<Patient>} patients - All patient records
- * @returns {{ patient_uuids: Array<string>, moves: Array<Move> }} Patient
- *   records in the cohort upload (unchanged), and moves it reports
+ * @returns {{ records: Array<UploadRecord>, moves: Array<Move> }} Records
+ *   in the cohort upload (unchanged), and moves it reports
  */
 function generateCohortMoves(upload, patients) {
   const inCohort = new Set(upload.patient_uuids)
@@ -165,7 +169,7 @@ function generateCohortMoves(upload, patients) {
   )
 
   return {
-    patient_uuids: upload.patient_uuids,
+    records: upload.records,
     moves: moving.map((patient) =>
       generateMove(
         upload,
@@ -189,18 +193,18 @@ function generateCohortMoves(upload, patients) {
  * data checks. Only class lists and cohort records include a child’s school,
  * so vaccination records never report moves.
  *
- * Finding moves can change which patients an upload includes (for example,
- * pupils leaving a school are not in its class list), so the upload’s patient
+ * Finding moves can change which records an upload includes (for example,
+ * pupils leaving a school are not in its class list), so the upload’s
  * records are returned alongside the moves.
  *
  * @param {Upload} upload - Upload
  * @param {Array<Patient>} patients - All patient records
- * @returns {{ patient_uuids: Array<string>, moves: Array<Move> }} Patient
- *   records in the upload, and moves it reports
+ * @returns {{ records: Array<UploadRecord>, moves: Array<Move> }} Records
+ *   in the upload, and moves it reports
  */
 export function generateUploadMoves(upload, patients) {
   if (!upload.hasPassedChecks) {
-    return { patient_uuids: upload.patient_uuids, moves: [] }
+    return { records: upload.records, moves: [] }
   }
 
   switch (upload.type) {
@@ -209,7 +213,7 @@ export function generateUploadMoves(upload, patients) {
     case UploadType.Cohort:
       return generateCohortMoves(upload, patients)
     default:
-      return { patient_uuids: upload.patient_uuids, moves: [] }
+      return { records: upload.records, moves: [] }
   }
 }
 

@@ -1,7 +1,7 @@
 import { UploadFormat, UploadOutcome, UploadType } from '../enums.js'
 import { generateUploadContactChanges } from '../generators/contact-relationship.js'
-import { generateUploadYearGroupChanges } from '../generators/patient.js'
-import { Patient } from '../models.js'
+import { generateUploadYearGroupChanges } from '../generators/upload-record.js'
+import { Patient, UploadRecord } from '../models.js'
 
 import { createUploadMoves } from './moves.js'
 
@@ -113,7 +113,9 @@ export function getUploadValidations(outcome, patients) {
 export function processUpload(upload, uploadOutcome, context) {
   const patients = getUploadPatients(upload, Patient.findAll(context))
 
-  upload.patient_uuids = patients.map(({ uuid }) => uuid)
+  upload.records = patients.map(
+    ({ uuid }) => new UploadRecord({ patient_uuid: uuid }, context)
+  )
   upload.validations = getUploadValidations(uploadOutcome, patients)
   upload.hasFailed = uploadOutcome === UploadOutcome.Failed
   upload.contactChanges = generateUploadContactChanges(
@@ -124,7 +126,7 @@ export function processUpload(upload, uploadOutcome, context) {
   createUploadMoves(upload, context)
 
   // After moves, so pupils joining the school are included
-  upload.yearGroupChanges = generateUploadYearGroupChanges(
+  upload.records = generateUploadYearGroupChanges(
     upload,
     Patient.findAll(context)
   )

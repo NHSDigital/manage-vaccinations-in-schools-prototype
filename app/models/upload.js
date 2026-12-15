@@ -6,7 +6,13 @@ import {
   UploadStatus,
   UploadType
 } from '../enums.js'
-import { ContactRelationship, Patient, School, User } from '../models.js'
+import {
+  ContactRelationship,
+  Patient,
+  School,
+  UploadRecord,
+  User
+} from '../models.js'
 import { formatDate, today } from '../utils/date.js'
 import { getUploadStatusProperties } from '../utils/enum-properties.js'
 import {
@@ -48,9 +54,8 @@ import { BaseModel } from './base.js'
  * @property {Record<string, Array<ContactOptions>>} [contactChanges] -
  *   New contact points for parents found in the file, keyed by contact UUID
  * @property {Array<number>} [yearGroups] - Year groups
- * @property {object} [yearGroupChanges] - Year groups children were in before
- *   the file moved them up, keyed by patient UUID
- * @property {Array<string>} [patient_uuids] - Patient record UUIDs
+ * @property {Array<UploadRecordOptions>} [records] - Records in the file, and
+ *   what each would change in Mavis
  * @property {Array<string>} [assignee_emails] - School emails request sent to
  */
 
@@ -119,13 +124,23 @@ export class Upload extends BaseModel {
     this.validations = options?.validations || {}
     this.hasFailed = stringToBoolean(options?.hasFailed)
     this.contactChanges = options?.contactChanges || {}
-    this.yearGroupChanges = options?.yearGroupChanges || {}
-    this.patient_uuids = stringToArray(options?.patient_uuids)
+    this.records = (options?.records || []).map(
+      (record) => new UploadRecord(record, context)
+    )
     this.assignee_emails = stringToArray(options?.assignee_emails)
 
     if (this.type === UploadType.School) {
       this.yearGroups = stringToArray(options?.yearGroups)
     }
+  }
+
+  /**
+   * Get patient record UUIDs
+   *
+   * @returns {Array<string>} Patient record UUIDs
+   */
+  get patient_uuids() {
+    return this.records.map(({ patient_uuid }) => patient_uuid)
   }
 
   /**
@@ -312,8 +327,9 @@ export class Upload extends BaseModel {
   }
 
   /**
-   * Get number of children whose year group changed, for each change
-   * For example, 12 children who moved from Year 8 to Year 9
+   * Get number of children whose year group in the file differs from Mavis,
+   * for each difference
+   * For example, 12 children in Year 8 in Mavis who are in Year 9 in the file
    *
    * @returns {Array<{from: number, to: number, count: number}>} Year group
    *   changes, in year group order
@@ -321,15 +337,15 @@ export class Upload extends BaseModel {
   get yearGroupChangeCounts() {
     const counts = new Map()
 
-    for (const patient of this.patients) {
-      const from = this.yearGroupChanges[patient.uuid]
-      if (from === undefined) {
+    for (const record of this.records) {
+      if (record.changes.yearGroup === undefined) {
         continue
       }
 
+      const from = record.patient?.yearGroup
       const change = counts.get(from) || {
         from,
-        to: patient.yearGroup,
+        to: record.changes.yearGroup,
         count: 0
       }
       change.count++
@@ -714,4 +730,5 @@ Upload.relate('school_id', () => School, 'school')
  * @import { Move } from '../models.js'
  * @import { BaseModelOptions } from './base.js'
  * @import { ContactOptions } from './contact.js'
+ * @import { UploadRecordOptions } from './upload-record.js'
  */

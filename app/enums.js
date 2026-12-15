@@ -1043,6 +1043,40 @@ export const UploadOutcome = {
 }
 
 /**
+ * Outcome for a record in an uploaded file, compared with records in Mavis
+ *
+ * - New: no matching record in Mavis, so approving the upload adds one
+ * - Unchanged: matches a record in Mavis, and nothing would change
+ * - Updated: matches a record in Mavis, which approving the upload updates
+ *   without needing review (for example, adding a missing NHS number)
+ * - CloseMatch: matches a record in Mavis, but some details differ, so needs
+ *   reviewing
+ *
+ * @readonly
+ * @enum {string}
+ */
+export const UploadRecordOutcome = {
+  New: 'New',
+  Unchanged: 'Unchanged',
+  Updated: 'Updated',
+  CloseMatch: 'Close match'
+}
+
+/**
+ * How a record in an uploaded file was matched to a record in Mavis
+ *
+ * - NhsNumber: on NHS number
+ * - Demographics: on name, date of birth and postcode
+ *
+ * @readonly
+ * @enum {string}
+ */
+export const UploadRecordMatch = {
+  NhsNumber: 'NHS number',
+  Demographics: 'Demographics'
+}
+
+/**
  * Upload status, as shown to SAIS teams
  *
  * Until a school admin sends an upload for approval, it is private to them.

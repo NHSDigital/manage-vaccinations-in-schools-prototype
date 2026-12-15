@@ -165,7 +165,7 @@ export function generateUpload(
     ...(isUploaded && {
       uploadedAt,
       uploadedBy_uid: uploader.uid,
-      patient_uuids
+      records: patient_uuids.map((patient_uuid) => ({ patient_uuid }))
     }),
     ...(status === UploadStatus.Invalid && {
       validations: getUploadValidations(UploadStatus.Invalid)
