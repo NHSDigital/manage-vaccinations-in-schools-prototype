@@ -52,35 +52,3 @@ export function isMoveVisibleToTeam(move) {
 
   return Boolean(move.upload?.movesAreVisibleToTeam)
 }
-
-/**
- * Get patients moving into a school
- *
- * @param {Array<Move>} moves - School moves
- * @param {string} school_id - School ID
- * @returns {Array<Patient>} Patient records
- */
-export function getPatientsMovingIn(moves, school_id) {
-  return moves
-    .filter((move) => move.to_urn === school_id)
-    .map((move) => move.patient)
-    .filter(Boolean)
-}
-
-/**
- * Get patients moving out of a school
- *
- * @param {Array<Move>} moves - School moves
- * @param {string} school_id - School ID
- * @returns {Array<Patient>} Patient records
- */
-export function getPatientsMovingOut(moves, school_id) {
-  return moves
-    .filter((move) => move.from_urn === school_id)
-    .map((move) => move.patient)
-    .filter(Boolean)
-}
-
-/**
- * @import { Patient } from '../models.js'
- */

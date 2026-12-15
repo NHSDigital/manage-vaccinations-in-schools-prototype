@@ -115,19 +115,6 @@ export class UploadRecord extends BaseModel {
   }
 
   /**
-   * Record matches a record in Mavis without needing review (whether or not
-   * approving the upload changes it)
-   *
-   * @returns {boolean} Record matches a record in Mavis
-   */
-  get isMatched() {
-    return [
-      UploadRecordOutcome.Unchanged,
-      UploadRecordOutcome.Updated
-    ].includes(this.outcome)
-  }
-
-  /**
    * Record matches a record in Mavis, which approving the upload updates
    *
    * @returns {boolean} Record updates a record in Mavis

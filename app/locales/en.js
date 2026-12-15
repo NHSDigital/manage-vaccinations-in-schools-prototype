@@ -29,6 +29,7 @@ export const en = {
     edit: 'Edit',
     review: 'Review',
     update: 'Update',
+    view: 'View',
     archive: 'Archive',
     restore: 'Restore'
   },
@@ -4208,10 +4209,6 @@ export const en = {
     results:
       '{count, plural, =0 {There are no uploads to display} one {Showing <b>{from}</b> to <b>{to}</b> of <b>{count}</b> upload} other {Showing <b>{from}</b> to <b>{to}</b> of <b>{count}</b> uploads}}',
     show: {
-      approve: {
-        description:
-          'Records in Mavis will only be updated when the upload is approved.'
-      },
       decision: {
         title: 'What do you want to do with this upload?',
         confirm: 'Confirm decision',
@@ -4230,83 +4227,10 @@ export const en = {
         description:
           'Mavis has compared your spreadsheet with the pupil information already in the service.\n\nReview the differences below to check they’re what you’d expect. If the information looks right, send it to your vaccination team. If you need to make changes, cancel this upload and upload a new spreadsheet.'
       },
-      summary: 'Details',
+      summary: 'File details',
       new: {
-        label: 'New children',
-        title: 'New children (no action needed)',
-        summary:
-          'If you approve the upload, these children will be added to your cohort in Mavis.',
         count:
           '{count, plural, =0 {No new children} one {1 new child} other {# new children}} not currently in Mavis'
-      },
-      partial: {
-        label: 'Close matches to children already in Mavis',
-        title: 'Close matches to children already in Mavis (needs review)',
-        summary: 'Review each one and choose which record to keep in Mavis.',
-        count:
-          '{count, plural, =0 {No close matches} one {1 close match} other {# close matches}} to children already in Mavis',
-        decision: {
-          label: 'Decision',
-          title: 'Which changes do you want to keep for {{patient.fullName}}?',
-          duplicate: {
-            label: 'Use uploaded'
-          },
-          archived: {
-            label: 'This record was previously archived.\n%s.'
-          },
-          original: {
-            label: 'Keep existing'
-          },
-          both: {
-            label: 'Keep both'
-          },
-          restore: {
-            label: 'Restore record'
-          },
-          ignore: {
-            label: 'Keep archived'
-          }
-        }
-      },
-      matched: {
-        label: 'Children already in Mavis',
-        title: 'Children already in Mavis (no action needed)',
-        summary:
-          'If you approve the upload, any additional information for these children will be added to their records in Mavis.',
-        count:
-          '{count, plural, =0 {No children} one {1 child} other {# children}} already in Mavis'
-      },
-      imported: {
-        label: 'Uploaded children',
-        count:
-          '{count, plural, =0 {No children} one {1 child} other {# children}}'
-      },
-      moves: {
-        label: 'School moves',
-        title: 'School moves (needs review)',
-        summary:
-          'The upload will change the school of the children listed below. Children present in the class list will be moved into the school, and those who are not in the class list will be moved out of the school.',
-        count:
-          '{count, plural, =0 {No school moves} one {1 school move} other {# school moves}}',
-        decision: {
-          label: 'Decision',
-          title: 'Accept school move for {{patient.fullName}}?',
-          accept: {
-            label: 'Accept move'
-          },
-          ignore: {
-            label: 'Ignore move'
-          }
-        }
-      },
-      contacts: {
-        label: 'New parent contacts',
-        title: 'New parent contacts (no action needed)',
-        summary:
-          'If you approve the upload, new contacts will be added to existing records.',
-        count:
-          '{count, plural, =0 {No parent contacts} one {1 new parent contact} other {# new parent contacts}}',
-        uploaded: 'New parent contacts'
       }
     },
     records: {
@@ -4364,6 +4288,31 @@ export const en = {
       }
     },
     review: {
+      checks: {
+        'pds-matches':
+          'Only {percent}% of records in this upload matched a child in PDS. At least {threshold}% need to match before you can approve it.\n\nCheck the uploaded file, then upload it again.',
+        'close-matches':
+          'This is an unusually high number of possible duplicates and records with changes to review.',
+        'close-matches-name':
+          'This is a high number of records where the name does not match.',
+        'close-matches-dob':
+          'This is a high number of records where the date of birth does not match.',
+        'close-matches-gender':
+          'This is a high number of records where the gender does not match.',
+        'close-matches-address':
+          'This is a high number of records where the address does not match.',
+        'close-matches-nhs-number':
+          'This is a high number of records where the NHS number does not match.',
+        'close-matches-year-group':
+          'This is a high number of records where the year group does not match.',
+        'close-matches-registration':
+          'This is a high number of records where the registration group does not match.',
+        'school-moves-joining':
+          'This is a high number of children joining the school.',
+        'school-moves-leaving':
+          'This is a high number of children leaving the school.',
+        'school-moves': 'This upload includes a high number of school moves.'
+      },
       childRecords: {
         title: 'Child records'
       },
@@ -4372,6 +4321,9 @@ export const en = {
       },
       parentContacts: {
         title: 'Parent contacts'
+      },
+      stopped: {
+        title: 'Too many records could not be matched'
       }
     },
     new: {
@@ -4474,7 +4426,7 @@ export const en = {
       label: 'Rejected'
     },
     fileName: {
-      label: 'File'
+      label: 'File name'
     },
     requestedBy: {
       label: 'Requested by'
@@ -4505,6 +4457,9 @@ export const en = {
     },
     patients: {
       label: 'Records'
+    },
+    pdsMatches: {
+      label: 'PDS matches'
     },
     yearGroupChanges: {
       label: 'Year group changes',

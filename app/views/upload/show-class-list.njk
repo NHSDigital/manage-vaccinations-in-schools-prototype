@@ -91,7 +91,10 @@
       {% endfor %}
     {% endcall %}
   {% elif upload.status != UploadStatus.Processing %}
-    {% if upload.patientsMovingIn.length > 0 %}
+    {% set joining = upload.findChanges({ move: "joining" }) %}
+    {% set leaving = upload.findChanges({ move: "leaving" }) %}
+
+    {% if joining.length > 0 %}
       <div class="nhsuk-u-reading-width">
         {{ heading({
           caption: {
@@ -104,10 +107,10 @@
         }) }}
       </div>
 
-      {{ classListRecords({ patients: upload.patientsMovingIn }) }}
+      {{ classListRecords({ changes: joining }) }}
     {% endif %}
 
-    {% if upload.patientsMovingOut.length > 0 %}
+    {% if leaving.length > 0 %}
       <div class="nhsuk-u-reading-width">
         {{ heading({
           caption: {
@@ -120,7 +123,7 @@
         }) }}
       </div>
 
-      {{ classListRecords({ patients: upload.patientsMovingOut }) }}
+      {{ classListRecords({ changes: leaving }) }}
     {% endif %}
   {% endif %}
 

@@ -1,7 +1,7 @@
 @use "../core" as *;
 
 // Prevent forced bottom margin
-.nhsuk-card-group {
+.nhsuk-card-group:not(:last-child) {
   row-gap: nhsuk-spacing(5);
   margin-bottom: nhsuk-spacing(7);
 

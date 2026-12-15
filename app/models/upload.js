@@ -20,11 +20,7 @@ import {
 } from '../models.js'
 import { formatDate, today } from '../utils/date.js'
 import { getUploadStatusProperties } from '../utils/enum-properties.js'
-import {
-  getPatientsMovingIn,
-  getPatientsMovingOut,
-  getUploadMoves
-} from '../utils/moves.js'
+import { getUploadMoves } from '../utils/moves.js'
 import {
   formatList,
   formatNhsNumber,
@@ -541,24 +537,6 @@ export class Upload extends BaseModel {
   }
 
   /**
-   * Get new patient records
-   *
-   * @returns {Array<Patient>} New patient records
-   */
-  get newPatients() {
-    return this.patientsWithRecords((record) => record.isNew)
-  }
-
-  /**
-   * Get matched patient records
-   *
-   * @returns {Array<Patient>} Matched patient records
-   */
-  get matchedPatients() {
-    return this.patientsWithRecords((record) => record.isMatched)
-  }
-
-  /**
    * Get number of records matched to a PDS record
    *
    * @returns {number} Number of records matched to a PDS record
@@ -597,41 +575,6 @@ export class Upload extends BaseModel {
   }
 
   /**
-   * Get patient records with changes that need review
-   * Records in the file that are a close match to a record in Mavis
-   *
-   * @returns {Array<Patient>} Pending patient records
-   */
-  get pendingPatients() {
-    return this.patientsWithRecords((record) => record.isCloseMatch)
-  }
-
-  /**
-   * Get parent contacts with new contact points that need review
-   * Each contact has the contact points found in the file as pending
-   *
-   * @returns {Array<ContactRelationship>} Contacts with pending contact points
-   */
-  get pendingContactRelationships() {
-    return Object.entries(this.contactChanges)
-      .map(([uuid, pendingContacts]) => {
-        const contactRelationship = ContactRelationship.findOne(
-          uuid,
-          this.context
-        )
-
-        return (
-          contactRelationship &&
-          new ContactRelationship(
-            { ...contactRelationship, pendingContacts },
-            this.context
-          )
-        )
-      })
-      .filter(Boolean)
-  }
-
-  /**
    * Get types of school move an upload can report
    * Only class lists have a school for children to join or leave.
    *
@@ -650,26 +593,6 @@ export class Upload extends BaseModel {
    */
   get moves() {
     return getUploadMoves(this.id, this.context)
-  }
-
-  /**
-   * Get pupils joining the school
-   * Patients in the class list but recorded as attending another school
-   *
-   * @returns {Array<Patient>} Patient records
-   */
-  get patientsMovingIn() {
-    return getPatientsMovingIn(this.moves, this.school_id)
-  }
-
-  /**
-   * Get pupils leaving the school
-   * Patients recorded as attending the school but missing from the class list
-   *
-   * @returns {Array<Patient>} Patient records
-   */
-  get patientsMovingOut() {
-    return getPatientsMovingOut(this.moves, this.school_id)
   }
 
   /**
@@ -994,7 +917,8 @@ export class Upload extends BaseModel {
     }
 
     /**
-     * Format a step in the upload’s lifecycle as ‘date by name’
+     * Format a step in the upload’s lifecycle as its date, with who did it
+     * (and their role) below
      *
      * @param {Date} [at] - When the step happened
      * @param {User} [by] - Who did it
@@ -1004,7 +928,7 @@ export class Upload extends BaseModel {
       if (!at) return undefined
 
       const date = formatDate(at, dateOptions)
-      return by ? `${date} by ${by.fullName}` : date
+      return by ? formatWithSecondaryText(date, `by ${by.nameAndRole}`) : date
     }
 
     /**
@@ -1039,14 +963,6 @@ export class Upload extends BaseModel {
               return formatStep(this.uploadedAt, this.uploadedBy)
             case 'uploadedAt':
               return formatDate(this.uploadedAt, dateOptions)
-            case 'uploadedBy':
-              return (
-                this.uploadedBy &&
-                formatWithSecondaryText(
-                  this.uploadedBy.fullName,
-                  this.uploadedBy.role
-                )
-              )
             case 'submitted':
               return formatStep(this.submittedAt, this.submittedBy)
             case 'submittedAt':
@@ -1070,6 +986,30 @@ export class Upload extends BaseModel {
             }
             case 'patients':
               return this.patients.length
+            case 'pdsMatches': {
+              if (!this.hasPassedChecks || this.type === UploadType.Report) {
+                return undefined
+              }
+
+              const { rate } = this.summary.pds
+              const check = uploadChecks.find(({ id }) => id === 'pds-matches')
+              const level = getCheckLevel(check, rate)
+              const colour =
+                level === UploadCheckLevel.Error
+                  ? 'red'
+                  : level === UploadCheckLevel.Warning
+                    ? 'orange'
+                    : 'green'
+
+              return formatWithSecondaryText(
+                formatTag({
+                  text: `${Math.round(rate * 1000) / 10}%`,
+                  colour
+                }),
+                `${this.pdsMatchCount} records matched a child in PDS`,
+                false
+              )
+            }
             case 'status':
               return formatStatus(this.status)
             case 'teamStatus':
@@ -1082,20 +1022,6 @@ export class Upload extends BaseModel {
         }
       }
     )
-  }
-
-  /**
-   * Get uploaded patient records whose record in the file meets a condition
-   *
-   * @param {(record: UploadRecord) => boolean} predicate - Condition
-   * @returns {Array<Patient>} Patient records
-   */
-  patientsWithRecords(predicate) {
-    const patient_uuids = new Set(
-      this.records.filter(predicate).map(({ patient_uuid }) => patient_uuid)
-    )
-
-    return this.patients.filter(({ uuid }) => patient_uuids.has(uuid))
   }
 
   /**
@@ -1121,14 +1047,17 @@ export class Upload extends BaseModel {
    * Get type, as shown to user
    *
    * @param {User} user - User
+   * @param {boolean} [inSentence] - Use within a sentence
    * @returns {UploadType|string|undefined} Type
    */
-  typeFor(user) {
-    if (this.type === UploadType.School) {
-      return user?.isSchoolUser ? 'Pupil records' : this.type
+  typeFor(user, inSentence = false) {
+    let type = this.type
+
+    if (type === UploadType.School) {
+      type = user?.isSchoolUser ? 'Pupil records' : type
     }
 
-    return this.type
+    return inSentence ? type.toLowerCase() : type
   }
 
   /**
@@ -1190,9 +1119,9 @@ export class Upload extends BaseModel {
    */
   titleFor(user) {
     if (this.needsChecking) {
-      return `Step 2 of 2: Check before sending ${this.typeFor(user).toLowerCase()}`
+      return `Step 2 of 2: Check before sending ${this.typeFor(user, true)}`
     } else if (this.needsReview && !user.isSchoolUser) {
-      return `Review and approve ${this.nameFor(user, true)}`
+      return `Review and approve ${this.typeFor(user, true)}`
     }
 
     return this.nameFor(user)

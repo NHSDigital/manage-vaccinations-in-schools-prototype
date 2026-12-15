@@ -26,8 +26,6 @@ import { BaseModel } from './base.js'
  * @property {string} [email] - Email address (added as a contact point)
  * @property {boolean} [canSms] - Get updates via SMS (defaults to `false` if
  *   the contact has a phone number)
- * @property {Array<ContactOptions>} [pendingContactPoints] - Contact
- *   points found in an upload that need review
  */
 
 /**
@@ -96,10 +94,6 @@ export class ContactRelationship extends BaseModel {
     this.canSms = this.contacts.some((contact) => contact.isPhone)
       ? (stringToBoolean(options?.canSms) ?? false)
       : undefined
-
-    this.pendingContacts = (options?.pendingContacts || []).map(
-      (contact) => new Contact(contact, context)
-    )
   }
 
   /**
@@ -498,15 +492,6 @@ export class ContactRelationship extends BaseModel {
       .map((value) => value.toLowerCase())
 
     return [tokenize(this, ['fullName']), ...contactTokens].join(' ')
-  }
-
-  /**
-   * Has contact points found in an upload that need review
-   *
-   * @returns {boolean} Has pending contact points
-   */
-  get hasPendingContacts() {
-    return this.pendingContacts.length > 0
   }
 
   /**

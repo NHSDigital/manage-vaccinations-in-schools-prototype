@@ -20,14 +20,6 @@ export class Sticky extends Component {
 
     this.determineStickyState = this.determineStickyState.bind(this)
     this.determineStickyState()
-
-    // Support stuck details elements
-    this.detailsElement = $root.closest('details')
-    if (this.detailsElement) {
-      this.contentHeightBeforeClose = 0
-      this.handleDetailsToggle = this.handleDetailsToggle.bind(this)
-      this.detailsElement.addEventListener('toggle', this.handleDetailsToggle)
-    }
   }
 
   /**
@@ -65,38 +57,6 @@ export class Sticky extends Component {
 
     if (top !== 0) {
       window.scrollBy({ top, behavior: 'instant' })
-    }
-  }
-
-  /**
-   * Handle scroll position for expandable details elements
-   */
-  handleDetailsToggle() {
-    if (!this.detailsElement) {
-      return
-    }
-
-    if (this.detailsElement.open) {
-      // Details is open - store current state
-      this.contentHeightBeforeClose = this.detailsElement.scrollHeight
-    } else {
-      // Details is closed - calculate and apply scroll adjustment
-      const currentScrollY = window.scrollY
-      const newContentHeight = this.detailsElement.scrollHeight
-      const heightDifference = this.contentHeightBeforeClose - newContentHeight
-
-      const elementTop =
-        this.stickyElement.getBoundingClientRect().top + window.scrollY
-
-      // If we’re scrolled past where the content used to be, adjust scroll
-      if (currentScrollY > elementTop && heightDifference > 0) {
-        const top = Math.max(
-          elementTop - this.stickyElementTop,
-          currentScrollY - heightDifference
-        )
-
-        window.scrollTo({ top, behavior: 'smooth' })
-      }
     }
   }
 
