@@ -1,44 +1,6 @@
 import { fakerEN_GB as faker } from '@faker-js/faker'
 
-import schoolsData from '../datasets/schools.js'
-import { Patient } from '../models.js'
 import { removeDays, today } from '../utils/date.js'
-
-/**
- * Generate fake patient record
- *
- * @param {Child} child - Child
- * @returns {Patient} Patient record
- */
-export function generatePatient(child) {
-  // Pending changes
-  const pendingChanges = {}
-  const hasPendingChanges = faker.datatype.boolean(0.025)
-  if (hasPendingChanges) {
-    // Adjust date of birth
-    const newDob = new Date(child.dob)
-    newDob.setFullYear(newDob.getFullYear() - 2)
-    pendingChanges.dob = newDob
-
-    // Move school
-    const primarySchools = schoolsData
-      .filter((school) => school.phase === 'Primary')
-      .filter((school) => school.id !== child.school_id)
-    const secondarySchools = schoolsData
-      .filter((school) => school.phase === 'Secondary')
-      .filter((school) => school.id !== child.school_id)
-    const newUrn =
-      schoolsData.find(({ id }) => id === child.school_id)?.phase === 'Primary'
-        ? faker.helpers.arrayElement(primarySchools).id
-        : faker.helpers.arrayElement(secondarySchools).id
-    pendingChanges.school_id = newUrn
-  }
-
-  return new Patient({
-    ...child,
-    pendingChanges
-  })
-}
 
 /**
  * Generate date patient was last searched for in Imms API
@@ -69,5 +31,5 @@ export function generateLastSearchedAt(patient) {
 }
 
 /**
- * @import { Child, Upload } from '../models.js'
+ * @import { Patient } from '../models.js'
  */

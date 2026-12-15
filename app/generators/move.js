@@ -10,18 +10,6 @@ import { Move, UploadRecord } from '../models.js'
 const UNKNOWN_SCHOOL_URN = '888888'
 
 /**
- * Patient can be given a school move
- * Patients with a pending change to their school are excluded, as that change
- * is reviewed as part of a duplicate record instead
- *
- * @param {Patient} patient - Patient
- * @returns {boolean} Patient can be given a school move
- */
-function canMove(patient) {
-  return !patient.pendingChanges?.school_id
-}
-
-/**
  * Generate a school move reported by an upload
  *
  * @param {Upload} upload - Upload reporting move
@@ -92,7 +80,6 @@ function generateClassListMoves(upload, patients) {
   const joining = faker.helpers.arrayElements(
     patients.filter(
       (patient) =>
-        canMove(patient) &&
         patient.school_id !== upload.school_id &&
         yearGroups.includes(patient.yearGroup)
     ),
@@ -101,9 +88,7 @@ function generateClassListMoves(upload, patients) {
 
   // Pick 1–5 pupils at this school
   const leaving = faker.helpers.arrayElements(
-    patients.filter(
-      (patient) => canMove(patient) && inClassList.has(patient.uuid)
-    ),
+    patients.filter((patient) => inClassList.has(patient.uuid)),
     { min: 1, max: 5 }
   )
   const leavingUuids = new Set(leaving.map(({ uuid }) => uuid))
@@ -161,9 +146,7 @@ function generateCohortMoves(upload, patients) {
   const moving = faker.helpers.arrayElements(
     patients.filter(
       (patient) =>
-        canMove(patient) &&
-        inCohort.has(patient.uuid) &&
-        getOtherSchoolIds(patient).length > 0
+        inCohort.has(patient.uuid) && getOtherSchoolIds(patient).length > 0
     ),
     { min: 3, max: 8 }
   )

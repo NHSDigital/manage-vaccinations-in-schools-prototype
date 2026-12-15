@@ -1,48 +1,156 @@
 import { fakerEN_GB as faker } from '@faker-js/faker'
 
-import { UploadType } from '../enums.js'
+import { Gender, UploadRecordMatch, UploadRecordOutcome } from '../enums.js'
 import { UploadRecord } from '../models.js'
 
+import { generateChildFirstName } from './name.js'
+import { defaultUploadProfile } from './upload-profile.js'
+
 /**
- * Generate year group changes for records in an upload
+ * Generate the value in a file for a field that differs from Mavis
  *
- * Picks 10–40% of children in the upload, and records a year group in the
- * file a year above the one in Mavis. Only files that passed validation and
- * data checks are compared with records in Mavis, and vaccination records
- * don’t include year groups.
+ * @param {string} field - Field
+ * @param {Patient} patient - Patient record in Mavis
+ * @returns {*} Value in the file
+ */
+function generateChangedValue(field, patient) {
+  switch (field) {
+    case 'firstName':
+      return generateChildFirstName(patient.lastName, patient.gender)
+    case 'dob': {
+      const dob = new Date(patient.dob)
+      dob.setFullYear(dob.getFullYear() - 2)
+      return dob
+    }
+    case 'gender':
+      return patient.gender === Gender.Female ? Gender.Male : Gender.Female
+    case 'address':
+      return {
+        ...patient.address,
+        postalCode: faker.location.zipCode({ format: 'CV## #??' })
+      }
+    case 'nhsn':
+      return faker.helpers.replaceSymbols('999#######')
+    case 'yearGroup':
+      return patient.yearGroup + 1
+    case 'registrationGroup':
+      return `${patient.yearGroup}${faker.string.alpha({
+        length: 2,
+        casing: 'upper',
+        exclude: ['A', 'E', 'I', 'O', 'U']
+      })}`
+    default:
+      return undefined
+  }
+}
+
+/**
+ * Generate the values in a file that differ for a close match
+ *
+ * @param {Patient} patient - Patient record in Mavis
+ * @param {UploadProfile['closeMatchFields']} closeMatchFields - Chance each
+ *   field differs
+ * @returns {object} Changed values, keyed by field
+ */
+function generateCloseMatchChanges(patient, closeMatchFields) {
+  const fields = Object.keys(closeMatchFields)
+  let changedFields = fields.filter((field) =>
+    faker.datatype.boolean(closeMatchFields[field])
+  )
+
+  // A close match always differs in at least one field
+  if (changedFields.length === 0) {
+    changedFields = [faker.helpers.arrayElement(fields)]
+  }
+
+  return Object.fromEntries(
+    changedFields.map((field) => [field, generateChangedValue(field, patient)])
+  )
+}
+
+/**
+ * Generate the values in a file that update a record without review
+ * For example, new address lines for the same postcode.
+ *
+ * @param {Patient} patient - Patient record in Mavis
+ * @returns {object} Changed values, keyed by field
+ */
+function generateUpdatedChanges(patient) {
+  return {
+    address: {
+      ...patient.address,
+      addressLine1: faker.location.streetAddress()
+    }
+  }
+}
+
+/**
+ * Generate outcomes for records in an upload
+ *
+ * Each record in a file is compared with records in Mavis, and is either new,
+ * unchanged, updated or a close match (with details that differ and need
+ * reviewing). Records that match a record in Mavis were matched on NHS
+ * number or on demographics. Separately, each record is matched with PDS.
  *
  * @param {Upload} upload - Upload
  * @param {Array<Patient>} patients - All patient records
- * @returns {Array<UploadRecord>} Records, with year group changes
+ * @param {UploadProfile} [profile] - Mix of changes
+ * @returns {Array<UploadRecord>} Records, with outcomes
  */
-export function generateUploadYearGroupChanges(upload, patients) {
-  if (!upload.hasPassedChecks || upload.type === UploadType.Report) {
+export function generateUploadRecordOutcomes(
+  upload,
+  patients,
+  profile = defaultUploadProfile
+) {
+  if (!upload.hasPassedChecks) {
     return upload.records
   }
 
   const patientsByUuid = new Map(
     patients.map((patient) => [patient.uuid, patient])
   )
-  const { records } = upload
-
-  const changingRecords = new Set(
-    faker.helpers.arrayElements(records, {
-      min: Math.ceil(records.length * 0.1),
-      max: Math.ceil(records.length * 0.4)
-    })
-  )
+  const { newRate, closeMatchRate, updatedRate } = profile
+  const outcomeWeights = [
+    { value: UploadRecordOutcome.New, weight: newRate },
+    { value: UploadRecordOutcome.CloseMatch, weight: closeMatchRate },
+    { value: UploadRecordOutcome.Updated, weight: updatedRate },
+    {
+      value: UploadRecordOutcome.Unchanged,
+      weight: Math.max(1 - newRate - closeMatchRate - updatedRate, 0)
+    }
+  ]
 
   return upload.records.map((record) => {
-    if (!changingRecords.has(record)) {
-      return record
+    const patient = patientsByUuid.get(record.patient_uuid)
+    const hasNhsNumber = !patient.hasMissingNhsNumber
+
+    // Leave out outcomes a profile rules out
+    const outcome = faker.helpers.weightedArrayElement(
+      outcomeWeights.filter(({ weight }) => weight > 0)
+    )
+
+    let matchedOn
+    if (outcome !== UploadRecordOutcome.New) {
+      matchedOn =
+        hasNhsNumber && faker.datatype.boolean(profile.nhsNumberMatchRate)
+          ? UploadRecordMatch.NhsNumber
+          : UploadRecordMatch.Demographics
     }
 
-    const patient = patientsByUuid.get(record.patient_uuid)
+    let changes = {}
+    if (outcome === UploadRecordOutcome.CloseMatch) {
+      changes = generateCloseMatchChanges(patient, profile.closeMatchFields)
+    } else if (outcome === UploadRecordOutcome.Updated) {
+      changes = generateUpdatedChanges(patient)
+    }
 
     return new UploadRecord(
       {
         ...record,
-        changes: { ...record.changes, yearGroup: patient.yearGroup + 1 }
+        outcome,
+        matchedOn,
+        pdsMatch: hasNhsNumber && faker.datatype.boolean(profile.pdsMatchRate),
+        changes
       },
       upload.context
     )
@@ -51,4 +159,5 @@ export function generateUploadYearGroupChanges(upload, patients) {
 
 /**
  * @import { Patient, Upload } from '../models.js'
+ * @import { UploadProfile } from './upload-profile.js'
  */

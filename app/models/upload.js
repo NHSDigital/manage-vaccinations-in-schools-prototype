@@ -314,7 +314,7 @@ export class Upload extends BaseModel {
    * @returns {Array<Patient>} New patient records
    */
   get newPatients() {
-    return this.patients.filter((patient) => patient.isNewUpload)
+    return this.patientsWithRecords((record) => record.isNew)
   }
 
   /**
@@ -323,7 +323,16 @@ export class Upload extends BaseModel {
    * @returns {Array<Patient>} Matched patient records
    */
   get matchedPatients() {
-    return this.patients.filter((patient) => patient.hasMatchingUpload)
+    return this.patientsWithRecords((record) => record.isMatched)
+  }
+
+  /**
+   * Get number of records matched to a PDS record
+   *
+   * @returns {number} Number of records matched to a PDS record
+   */
+  get pdsMatchCount() {
+    return this.records.filter((record) => record.pdsMatch).length
   }
 
   /**
@@ -357,11 +366,12 @@ export class Upload extends BaseModel {
 
   /**
    * Get patient records with changes that need review
+   * Records in the file that are a close match to a record in Mavis
    *
    * @returns {Array<Patient>} Pending patient records
    */
   get pendingPatients() {
-    return this.patients.filter((patient) => patient.hasPendingChanges)
+    return this.patientsWithRecords((record) => record.isCloseMatch)
   }
 
   /**
@@ -387,21 +397,6 @@ export class Upload extends BaseModel {
         )
       })
       .filter(Boolean)
-  }
-
-  /**
-   * Get duplicate patient records in upload that need review
-   *
-   * @returns {Array<Patient>} Patient records with pending changes
-   */
-  get duplicates() {
-    if (this.status !== UploadStatus.Review) {
-      return []
-    }
-
-    return this.patients
-      .filter((patient) => patient.hasPendingChanges)
-      .sort((a, b) => a.firstName.localeCompare(b.firstName))
   }
 
   /**
@@ -537,6 +532,20 @@ export class Upload extends BaseModel {
         }
       }
     )
+  }
+
+  /**
+   * Get uploaded patient records whose record in the file meets a condition
+   *
+   * @param {(record: UploadRecord) => boolean} predicate - Condition
+   * @returns {Array<Patient>} Patient records
+   */
+  patientsWithRecords(predicate) {
+    const patient_uuids = new Set(
+      this.records.filter(predicate).map(({ patient_uuid }) => patient_uuid)
+    )
+
+    return this.patients.filter(({ uuid }) => patient_uuids.has(uuid))
   }
 
   /**

@@ -25,7 +25,6 @@ import {
   PatientProgramme,
   PatientSession,
   Reply,
-  School,
   Session,
   Vaccination
 } from '../models.js'
@@ -61,7 +60,6 @@ import {
  * @property {boolean} [isInvalid] - Flagged as invalid
  * @property {boolean} [isSensitive] - Flagged as sensitive
  * @property {object} [address] - Address
- * @property {Partial<Child>} [pendingChanges] - Pending changes to record values
  * @property {ArchiveRecordReason} [archiveReason] - Archival reason
  * @property {string} [archiveReasonOther] - Other archival reason
  * @property {Date} [lastSearchedAt] - Date last searched for in Imms API
@@ -101,7 +99,6 @@ export class Patient extends Child {
       !isSensitive && options?.address ? options.address : undefined
     this.archiveReason = options?.archiveReason
     this.archiveReasonOther = options?.archiveReasonOther
-    this.pendingChanges = options?.pendingChanges || {}
     this.lastSearchedAt = options?.lastSearchedAt
       ? new Date(options.lastSearchedAt)
       : undefined
@@ -187,28 +184,6 @@ export class Patient extends Child {
       default:
         return true
     }
-  }
-
-  /**
-   * When uploaded presents as a new record
-   *
-   * Use the presence of a second contact and no pending changes as a proxy
-   *
-   * @returns {boolean} Is a new patient record
-   */
-  get isNewUpload() {
-    return this.contactRelationships[1] !== undefined && !this.hasPendingChanges
-  }
-
-  /**
-   * When uploaded presents as a matching record
-   *
-   * Use the absence of a second contact and pending changes as a proxy
-   *
-   * @returns {boolean} Is a new patient record
-   */
-  get hasMatchingUpload() {
-    return !this.contactRelationships[1] && !this.hasPendingChanges
   }
 
   /**
@@ -622,15 +597,6 @@ export class Patient extends Child {
   }
 
   /**
-   * Has pending changes
-   *
-   * @returns {boolean} Has pending changes
-   */
-  get hasPendingChanges() {
-    return Object.keys(this.pendingChanges).length > 0
-  }
-
-  /**
    * Get formatted links
    *
    * @returns {object} Formatted links
@@ -707,9 +673,6 @@ export class Patient extends Child {
               return formatWithSecondaryText(this.fullName, getFormattedNhsn())
             case 'nhsn':
               return getFormattedNhsn()
-            case 'newUrn':
-              return School.findOne(this.pendingChanges.school_id, this.context)
-                ?.name
             case 'archiveReason':
               return formatOther(this.archiveReasonOther, this.archiveReason)
             case 'lastSearchedAt':

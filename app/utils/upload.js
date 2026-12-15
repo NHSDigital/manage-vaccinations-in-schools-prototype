@@ -1,6 +1,6 @@
 import { UploadFormat, UploadOutcome, UploadType } from '../enums.js'
 import { generateUploadContactChanges } from '../generators/contact-relationship.js'
-import { generateUploadYearGroupChanges } from '../generators/upload-record.js'
+import { generateUploadRecordOutcomes } from '../generators/upload-record.js'
 import { Patient, UploadRecord } from '../models.js'
 
 import { createUploadMoves } from './moves.js'
@@ -126,7 +126,7 @@ export function processUpload(upload, uploadOutcome, context) {
   createUploadMoves(upload, context)
 
   // After moves, so pupils joining the school are included
-  upload.records = generateUploadYearGroupChanges(
+  upload.records = generateUploadRecordOutcomes(
     upload,
     Patient.findAll(context)
   )
