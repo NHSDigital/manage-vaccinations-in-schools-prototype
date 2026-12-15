@@ -13,6 +13,7 @@ import { ContactRelationship } from '../models.js'
 import { today } from '../utils/date.js'
 
 import { generateLastName, generateParentFirstName } from './name.js'
+import { defaultUploadProfile } from './upload-profile.js'
 
 /**
  * Generate an email address based on a person’s name
@@ -338,26 +339,37 @@ export function generateContactRelationshipVariation(contactRelationship) {
 }
 
 /**
- * Generate new contact points for parents of children in an upload
+ * @typedef {object} UploadContactChanges
+ * @property {Array<ContactRelationship>} added - Parents not in Mavis
+ * @property {Record<string, Array<object>>} updated - New contact points for
+ *   parents in Mavis, keyed by contact UUID
+ */
+
+/**
+ * Generate changes to parent contacts found in an upload
  *
- * Picks 1–5 parents who are missing a phone number or email address, and
- * generates the contact points the file adds for them. Only files that passed
- * validation and data checks are compared with records in Mavis, and
- * vaccination records don’t include parent details.
+ * Picks parents who are missing a phone number or email address, and
+ * generates the contact points the file adds for them. Also picks children
+ * with fewer than 2 parents, and generates a parent the file adds for them.
+ * How many of each comes from the profile.
  *
  * @param {Upload} upload - Upload
  * @param {Array<Patient>} patients - All patients
- * @returns {Record<string, Array<object>>} New contact points, keyed by
- *   contact UUID
+ * @param {UploadProfile} [profile] - Mix of changes
+ * @returns {UploadContactChanges} Changes to parent contacts
  */
-export function generateUploadContactChanges(upload, patients) {
-  if (!upload.hasPassedChecks || upload.type === UploadType.Report) {
-    return {}
-  }
-
+export function generateUploadContactChanges(
+  upload,
+  patients,
+  profile = defaultUploadProfile
+) {
   const inUpload = new Set(upload.patient_uuids)
-  const contactRelationships = patients
-    .filter((patient) => inUpload.has(patient.uuid) && !patient.isSensitive)
+  const uploadPatients = patients.filter(
+    (patient) => inUpload.has(patient.uuid) && !patient.isSensitive
+  )
+
+  // Parents in Mavis who the file adds a phone number or email address for
+  const contactRelationships = uploadPatients
     .flatMap((patient) =>
       patient.contactRelationships.filter(({ uuid }) =>
         patient.contactRelationship_uuids.includes(uuid)
@@ -369,36 +381,53 @@ export function generateUploadContactChanges(upload, patients) {
         !contactRelationship.firstActiveContact(ContactType.Email)
     )
 
-  const contactChanges = {}
+  const updated = {}
   for (const contactRelationship of faker.helpers.arrayElements(
     contactRelationships,
-    {
-      min: 1,
-      max: 5
-    }
+    profile.contacts.updated
   )) {
     const [firstName, ...lastNames] = contactRelationship.fullName.split(' ')
 
-    contactChanges[contactRelationship.uuid] = []
+    updated[contactRelationship.uuid] = []
 
     if (!contactRelationship.firstActiveContact(ContactType.Phone)) {
-      contactChanges[contactRelationship.uuid].push({
+      updated[contactRelationship.uuid].push({
         type: ContactType.Phone,
         value: generatePhoneNumber()
       })
     }
 
     if (!contactRelationship.firstActiveContact(ContactType.Email)) {
-      contactChanges[contactRelationship.uuid].push({
+      updated[contactRelationship.uuid].push({
         type: ContactType.Email,
         value: generateEmailAddress(firstName, lastNames.join(' '))
       })
     }
   }
 
-  return contactChanges
+  // Parents in the file who aren’t in Mavis
+  const added = faker.helpers
+    .arrayElements(
+      uploadPatients.filter(
+        (patient) => patient.contactRelationship_uuids.length < 2
+      ),
+      profile.contacts.added
+    )
+    .map((patient) =>
+      generateContactRelationship(patient, false, {
+        sources: [
+          upload.type === UploadType.School
+            ? ContactSource.ClassList
+            : ContactSource.Cohort
+        ],
+        createdAt: upload.uploadedAt
+      })
+    )
+
+  return { added, updated }
 }
 
 /**
  * @import { Child, Patient, Upload } from '../models.js'
+ * @import { UploadProfile } from './upload-profile.js'
  */

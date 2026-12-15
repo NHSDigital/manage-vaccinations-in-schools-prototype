@@ -40,21 +40,28 @@ function getSchoolIdsByPhase(patients) {
  * Generate the file a user uploads
  *
  * Starting from the children who should be in the file (the upload’s
- * records), makes it a little out of date, as real files are:
+ * records), makes it out of date, as real files are, by as much as the
+ * profile says:
  *
- * - Class lists: leaves out 1–5 pupils, and includes 1–5 pupils who Mavis
+ * - Class lists: leaves out some pupils, and includes some pupils who Mavis
  *   records as attending another school, in the year groups uploaded for
- * - Child records: gives 3–8 children a different school (of the same phase,
- *   from schools that already have patients, so every school is in Mavis)
+ * - Child records: gives some children a different school (of the same
+ *   phase, from schools that already have patients, so every school is in
+ *   Mavis)
  *
  * School moves are then worked out from who is in the file. Only files that
  * passed validation and data checks are compared with records in Mavis.
  *
  * @param {Upload} upload - Upload
  * @param {Array<Patient>} patients - All patient records
+ * @param {UploadProfile} [profile] - Mix of changes
  * @returns {Array<UploadRecord>} Records in the file
  */
-export function generateUploadFile(upload, patients) {
+export function generateUploadFile(
+  upload,
+  patients,
+  profile = defaultUploadProfile
+) {
   if (!upload.hasPassedChecks) {
     return upload.records
   }
@@ -65,7 +72,7 @@ export function generateUploadFile(upload, patients) {
 
       const leftOut = new Set(
         faker.helpers
-          .arrayElements(upload.records, { min: 1, max: 5 })
+          .arrayElements(upload.records, profile.file.leftOut)
           .map(({ patient_uuid }) => patient_uuid)
       )
 
@@ -75,7 +82,7 @@ export function generateUploadFile(upload, patients) {
             patient.school_id !== upload.school_id &&
             yearGroups.includes(patient.yearGroup)
         ),
-        { min: 1, max: 5 }
+        profile.file.fromOtherSchools
       )
 
       return [
@@ -110,7 +117,7 @@ export function generateUploadFile(upload, patients) {
             ({ patient_uuid }) =>
               getOtherSchoolIds(patientsByUuid.get(patient_uuid)).length > 0
           ),
-          { min: 3, max: 8 }
+          profile.file.differentSchool
         )
       )
 
@@ -231,10 +238,6 @@ export function generateUploadRecordOutcomes(
   patients,
   profile = defaultUploadProfile
 ) {
-  if (!upload.hasPassedChecks) {
-    return upload.records
-  }
-
   const patientsByUuid = new Map(
     patients.map((patient) => [patient.uuid, patient])
   )

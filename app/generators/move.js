@@ -53,10 +53,6 @@ function generateMove(upload, patient, from_urn, to_urn) {
  * @returns {Array<Move>} School moves
  */
 export function generateUploadMoves(upload, patients) {
-  if (!upload.hasPassedChecks) {
-    return []
-  }
-
   const patientsByUuid = new Map(
     patients.map((patient) => [patient.uuid, patient])
   )

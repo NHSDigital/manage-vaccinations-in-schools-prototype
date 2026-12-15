@@ -1,5 +1,4 @@
-import { generateUploadMoves } from '../generators/move.js'
-import { Move, Patient } from '../models.js'
+import { Move } from '../models.js'
 
 /**
  * Get school moves reported by an upload
@@ -34,23 +33,6 @@ export function deleteUploadMoves(upload_id, context) {
  */
 export function createMoves(moves, context) {
   return moves.map((move) => Move.create(move, context))
-}
-
-/**
- * Create school moves reported by an upload
- *
- * Replaces any moves reported by a previous file.
- *
- * @param {Upload} upload - Upload
- * @param {object} context - Context
- * @returns {Array<Move>} Saved school moves
- */
-export function createUploadMoves(upload, context) {
-  deleteUploadMoves(upload.id, context)
-
-  const moves = generateUploadMoves(upload, Patient.findAll(context))
-
-  return createMoves(moves, context)
 }
 
 /**
@@ -100,5 +82,5 @@ export function getPatientsMovingOut(moves, school_id) {
 }
 
 /**
- * @import { Upload } from '../models.js'
+ * @import { Patient } from '../models.js'
  */

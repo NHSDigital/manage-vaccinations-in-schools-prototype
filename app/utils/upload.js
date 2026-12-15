@@ -1,12 +1,14 @@
 import { UploadFormat, UploadOutcome, UploadType } from '../enums.js'
 import { generateUploadContactChanges } from '../generators/contact-relationship.js'
+import { generateUploadMoves } from '../generators/move.js'
+import { defaultUploadProfile } from '../generators/upload-profile.js'
 import {
   generateUploadFile,
   generateUploadRecordOutcomes
 } from '../generators/upload-record.js'
 import { Patient, UploadRecord } from '../models.js'
 
-import { createUploadMoves } from './moves.js'
+import { createMoves, deleteUploadMoves } from './moves.js'
 
 /**
  * Get outcome of processing a file uploaded in the prototype
@@ -102,18 +104,74 @@ export function getUploadValidations(outcome, patients) {
 }
 
 /**
+ * Generate what an upload would change in Mavis
+ *
+ * Replaces any changes found in a previous file. Only files that passed
+ * validation and data checks are compared with records in Mavis, and
+ * vaccination records only include whether each record is new or matches a
+ * record in Mavis. Otherwise, finds:
+ *
+ * - outcomes for each record (new, unchanged, updated or a close match)
+ * - school moves, worked out from who is in the file
+ * - changes to parent contacts
+ *
+ * The profile sets how many of each change are found.
+ *
+ * @param {Upload} upload - Upload
+ * @param {object} context - Context
+ * @param {UploadProfile} [profile] - Mix of changes
+ * @returns {Array<Move>} School moves reported by the upload
+ */
+export function generateUploadChanges(
+  upload,
+  context,
+  profile = defaultUploadProfile
+) {
+  const patients = Patient.findAll(context)
+
+  deleteUploadMoves(upload.id, context)
+  upload.contactChanges = {}
+  upload.newContactRelationships = []
+
+  if (!upload.hasPassedChecks) {
+    return []
+  }
+
+  upload.records = generateUploadRecordOutcomes(upload, patients, profile)
+
+  if (upload.type === UploadType.Report) {
+    return []
+  }
+
+  const { added, updated } = generateUploadContactChanges(
+    upload,
+    patients,
+    profile
+  )
+  upload.contactChanges = updated
+  upload.newContactRelationships = added
+
+  return createMoves(generateUploadMoves(upload, patients), context)
+}
+
+/**
  * Process an uploaded file
  *
  * Simulates what Mavis does with a file: finds the patients in it, checks it
- * for errors and, if it passes, finds any school moves it reports and any new
- * contact details for parents and year group changes.
+ * for errors and, if it passes, finds what it would change in Mavis.
  *
  * @param {Upload} upload - Upload (must have been uploaded)
  * @param {UploadOutcome} uploadOutcome - Outcome of processing the file
  * @param {object} context - Context
+ * @param {UploadProfile} [profile] - Mix of changes
  * @returns {Upload} Processed upload
  */
-export function processUpload(upload, uploadOutcome, context) {
+export function processUpload(
+  upload,
+  uploadOutcome,
+  context,
+  profile = defaultUploadProfile
+) {
   const patients = getUploadPatients(upload, Patient.findAll(context))
 
   upload.records = patients.map(
@@ -121,22 +179,18 @@ export function processUpload(upload, uploadOutcome, context) {
   )
   upload.validations = getUploadValidations(uploadOutcome, patients)
   upload.hasFailed = uploadOutcome === UploadOutcome.Failed
-  upload.records = generateUploadFile(upload, Patient.findAll(context))
-  upload.contactChanges = generateUploadContactChanges(
+  upload.records = generateUploadFile(
     upload,
-    Patient.findAll(context)
+    Patient.findAll(context),
+    profile
   )
 
-  createUploadMoves(upload, context)
-
-  upload.records = generateUploadRecordOutcomes(
-    upload,
-    Patient.findAll(context)
-  )
+  generateUploadChanges(upload, context, profile)
 
   return upload
 }
 
 /**
- * @import { Upload } from '../models.js'
+ * @import { UploadProfile } from '../generators/upload-profile.js'
+ * @import { Move, Upload } from '../models.js'
  */

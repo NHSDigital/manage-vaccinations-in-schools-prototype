@@ -53,6 +53,8 @@ import { BaseModel } from './base.js'
  * @property {boolean} [hasFailed] - Records failed data integrity checks
  * @property {Record<string, Array<ContactOptions>>} [contactChanges] -
  *   New contact points for parents found in the file, keyed by contact UUID
+ * @property {Array<ContactRelationshipOptions>} [newContactRelationships] -
+ *   Parents found in the file who aren’t in Mavis
  * @property {Array<number>} [yearGroups] - Year groups
  * @property {Array<UploadRecordOptions>} [records] - Records in the file, and
  *   what each would change in Mavis
@@ -124,6 +126,11 @@ export class Upload extends BaseModel {
     this.validations = options?.validations || {}
     this.hasFailed = stringToBoolean(options?.hasFailed)
     this.contactChanges = options?.contactChanges || {}
+    const newContactRelationships = options?.newContactRelationships || []
+    this.newContactRelationships = newContactRelationships.map(
+      (contactRelationship) =>
+        new ContactRelationship(contactRelationship, context)
+    )
     this.records = (options?.records || []).map(
       (record) => new UploadRecord(record, context)
     )
@@ -739,5 +746,6 @@ Upload.relate('school_id', () => School, 'school')
  * @import { Move } from '../models.js'
  * @import { BaseModelOptions } from './base.js'
  * @import { ContactOptions } from './contact.js'
+ * @import { ContactRelationshipOptions } from './contact-relationship.js'
  * @import { UploadRecordOptions } from './upload-record.js'
  */
