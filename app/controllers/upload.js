@@ -128,6 +128,22 @@ export const uploadController = {
   },
 
   /**
+   * Confirm continuing with an upload with an error, rather than uploading a
+   * corrected file
+   *
+   * @type {RequestHandler<Record<string, string>>}
+   */
+  showContinue(request, response) {
+    const { account, upload } = response.locals
+
+    if (!account.can('replace', upload) || !account.can('approve', upload)) {
+      return response.redirect(upload.uri)
+    }
+
+    return response.render('upload/continue')
+  },
+
+  /**
    * @type {RequestHandler<Record<string, string>>}
    */
   showGuide(request, response) {

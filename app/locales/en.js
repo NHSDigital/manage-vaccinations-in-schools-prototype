@@ -4213,14 +4213,17 @@ export const en = {
         title: 'What do you want to do with this upload?',
         confirm: 'Confirm decision',
         approve: {
-          label: 'Approve and add %s to Mavis'
+          label: 'Yes, approve and update records in Mavis'
         },
         reject: {
           label: 'Reject upload',
           hint: 'You can explain why you’re rejecting the upload before confirming your decision. The school will be notified by email.'
         },
         delete: {
-          label: 'Delete upload'
+          label: 'No, delete upload'
+        },
+        continue: {
+          label: 'Or continue with existing upload'
         }
       },
       submit: {
@@ -4286,6 +4289,13 @@ export const en = {
         yearGroup: 'Year group',
         registration: 'Registration group'
       }
+    },
+    continue: {
+      title: 'Are you sure you want to continue with this upload?',
+      description:
+        'If you approve this upload, Mavis will add and update records using this file, including the information that caused {count, plural, one {this error} other {these errors}}.\n\nPossible duplicates, records with changes and school moves will still need to be reviewed after the upload is approved. Approving the upload cannot be undone.',
+      confirm: 'Yes, approve and update records in Mavis',
+      cancel: 'No, return to upload'
     },
     review: {
       checks: {

@@ -96,7 +96,34 @@
     {% endcall %}
   {% endif %}
 
-  {% if account.can("approve", upload) and account.can("delete", upload) %}
+  {% if account.can("replace", upload) %}
+    {#
+      Uploads with an error should be corrected. Unless the error stops
+      review, the user can continue with the upload anyway.
+    #}
+
+    <div class="nhsuk-button-group">
+      {{ button({
+        text: __("upload.edit.label"),
+        href: upload.uri + "/edit/file"
+      }) }}
+
+      {% if account.can("approve", upload) %}
+        {{ link({
+          text: __("upload.show.decision.continue.label"),
+          href: upload.uri + "/continue"
+        }) }}
+      {% elif account.can("delete", upload) %}
+        {{ button({
+          text: __("upload.delete.label"),
+          variant: "warning",
+          attributes: {
+            formaction: upload.uri + "/delete"
+          }
+        }) }}
+      {% endif %}
+    </div>
+  {% elif (account.can("approve", upload) or account.can("reject", upload)) and account.can("delete", upload) %}
     {{ radios({
       formGroup: {
         classes: "nhsuk-u-width-two-thirds"
@@ -109,7 +136,7 @@
       },
       items: [
         {
-          label: __("upload.show.decision.approve.label", upload.type | lower),
+          label: __("upload.show.decision.approve.label"),
           value: "approve"
         } if account.can("approve", upload),
         {

@@ -892,6 +892,26 @@ export class Upload extends BaseModel {
   }
 
   /**
+   * Get checks the upload doesn’t pass with an error
+   *
+   * @returns {Array<UploadCheckResult>} Checks
+   */
+  get checkErrors() {
+    return this.checks.filter(({ level }) => level === UploadCheckLevel.Error)
+  }
+
+  /**
+   * Upload has a check with an error
+   * The user is asked to upload a corrected file, but can continue with this
+   * one, unless the error stops review.
+   *
+   * @returns {boolean} Upload has a check with an error
+   */
+  get hasError() {
+    return this.checkErrors.length > 0
+  }
+
+  /**
    * Upload can be approved
    * Not if it has an error that stops review.
    *
@@ -1162,7 +1182,7 @@ export class Upload extends BaseModel {
    * Call via `User.can(action, upload)` rather than directly.
    *
    * @param {User} user - User
-   * @param {'approve'|'delete'|'reject'|'submit'} action - Action
+   * @param {'approve'|'delete'|'reject'|'replace'|'submit'} action - Action
    * @returns {boolean} Upload permits user to perform action
    */
   permits(user, action) {
@@ -1189,8 +1209,18 @@ export class Upload extends BaseModel {
       case 'approve':
         return this.needsReview && hasPatients && this.canApprove
       case 'reject':
+        // Only a class list from a school can be sent back to it
         return (
-          this.type === UploadType.School && this.needsReview && hasPatients
+          this.type === UploadType.School &&
+          Boolean(this.uploadedBy?.isSchoolUser) &&
+          this.needsReview &&
+          hasPatients
+        )
+      case 'replace':
+        // An upload with an error should be corrected. A class list from a
+        // school is rejected instead, so the school can correct it.
+        return (
+          this.needsReview && this.hasError && !this.uploadedBy?.isSchoolUser
         )
       case 'delete':
         return ![
