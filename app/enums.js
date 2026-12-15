@@ -1020,6 +1020,7 @@ export const UploadStatus = {
   Invalid: 'Invalid',
   Review: 'Needs review',
   Approved: 'Approved',
+  ApprovedWithIssues: 'Approved, with issues',
   Rejected: 'Rejected'
 }
 
@@ -1074,6 +1075,23 @@ export const UploadRecordMatch = {
 }
 
 /**
+ * How a close match was resolved, once an upload has been approved
+ *
+ * - Accepted: use the values in the file
+ * - Rejected: keep the record in Mavis, so nothing changes
+ * - KeptBoth: add the record in the file as a new record (only for close
+ *   matches not matched on NHS number)
+ *
+ * @readonly
+ * @enum {string}
+ */
+export const UploadRecordResolution = {
+  Accepted: 'Accepted',
+  Rejected: 'Rejected',
+  KeptBoth: 'Kept both'
+}
+
+/**
  * Level of a check on an upload that may be wrong
  *
  * - Warning: the upload can be approved, but should be checked first
@@ -1102,6 +1120,7 @@ export const TeamUploadStatus = {
   Invalid: UploadStatus.Invalid,
   Review: UploadStatus.Review,
   Approved: UploadStatus.Approved,
+  ApprovedWithIssues: UploadStatus.ApprovedWithIssues,
   Rejected: UploadStatus.Rejected
 }
 

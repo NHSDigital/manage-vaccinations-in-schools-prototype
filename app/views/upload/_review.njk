@@ -32,12 +32,15 @@
   {% set records = upload.uri + "/records?section=" %}
   {% set isApproved = upload.status == UploadStatus.Approved %}
 
+  {# Once approved, close matches and school moves still to review are issues #}
   {% set childRecordCounts = [] %}
   {% for outcome in ["new", "updated", "possibleDuplicate", "changesToReview"] %}
+    {% set isIssue = isApproved and outcome in ["possibleDuplicate", "changesToReview"] %}
     {% set childRecordCounts = childRecordCounts | push({
       label: __("upload.records.tabs." + outcome),
       count: summary.childRecords[outcome],
-      href: records + "childRecords&tab=" + outcome
+      href: records + "childRecords&tab=" + outcome,
+      actionText: __("upload.review.actions.issues") if isIssue
     }) %}
   {% endfor %}
 
@@ -53,7 +56,8 @@
       {% set moveCounts = moveCounts | push({
         label: __("upload.records.types." + move),
         count: summary.schoolMoves[move],
-        href: records + "schoolMoves&tab=" + move
+        href: records + "schoolMoves&tab=" + move,
+        actionText: __("upload.review.actions.moves") if isApproved
       }) %}
     {% endfor %}
 
@@ -96,7 +100,7 @@
           value: { text: item.count },
           actions: {
             items: [{
-              text: __("actions.view"),
+              text: item.actionText or __("actions.view"),
               visuallyHiddenText: item.label | lower,
               href: item.href
             }]

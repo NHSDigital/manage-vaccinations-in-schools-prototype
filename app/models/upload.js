@@ -8,6 +8,7 @@ import {
   TeamUploadStatus,
   UploadCheckLevel,
   UploadRecordMatch,
+  UploadRecordResolution,
   UploadStatus,
   UploadType
 } from '../enums.js'
@@ -120,7 +121,13 @@ const FIELD_VALUES = {
 function getFieldChanges(record) {
   const patient = record?.patient
 
-  if (!patient) {
+  // Nothing changes in a record that was kept, or added as a new record
+  const isUnchanged = [
+    UploadRecordResolution.Rejected,
+    UploadRecordResolution.KeptBoth
+  ].includes(record?.resolution)
+
+  if (!patient || isUnchanged) {
     return []
   }
 
@@ -132,7 +139,10 @@ function getFieldChanges(record) {
     address: patient.address,
     nhsn: patient.nhsn,
     yearGroup: patient.yearGroup,
-    registrationGroup: patient.registrationGroup
+    registrationGroup: patient.registrationGroup,
+    // Once changes are accepted, the record in Mavis has the values in the
+    // file, so show the values they replaced
+    ...record.previous
   }
   const uploaded = { ...current, ...record.changes }
 
@@ -162,14 +172,19 @@ function sortByRow(changes) {
  */
 // Close matches are possible duplicates (matched on demographics) or
 // records with changes to review (matched on NHS number), as in Mavis.
+// Once resolved, a close match kept as a new record counts as new, and one
+// whose changes were accepted counts as updated. One where the existing
+// record was kept doesn’t count, as approving the upload didn’t change it.
 const RECORD_OUTCOMES = {
-  new: (record) => record.isNew,
-  updated: (record) => record.isUpdated,
+  new: (record) =>
+    record.isNew || record.resolution === UploadRecordResolution.KeptBoth,
+  updated: (record) =>
+    record.isUpdated || record.resolution === UploadRecordResolution.Accepted,
   closeMatch: (record) => record.isCloseMatch,
   possibleDuplicate: (record) =>
-    record.isCloseMatch && record.matchedOn === UploadRecordMatch.Demographics,
+    record.isOutstanding && record.matchedOn === UploadRecordMatch.Demographics,
   changesToReview: (record) =>
-    record.isCloseMatch && record.matchedOn === UploadRecordMatch.NhsNumber
+    record.isOutstanding && record.matchedOn === UploadRecordMatch.NhsNumber
 }
 
 const MOVES = {
@@ -500,7 +515,24 @@ export class Upload extends BaseModel {
       return this.requestedAt ? TeamUploadStatus.Requested : undefined
     }
 
+    if (this.status === UploadStatus.Approved && this.hasIssues) {
+      return TeamUploadStatus.ApprovedWithIssues
+    }
+
     return /** @type {TeamUploadStatus} */ (this.status)
+  }
+
+  /**
+   * Upload has issues to resolve: close matches or school moves
+   * Parent contacts are applied without review, so are never issues.
+   *
+   * @returns {boolean} Upload has issues to resolve
+   */
+  get hasIssues() {
+    return (
+      this.records.some((record) => record.isOutstanding) ||
+      this.moves.length > 0
+    )
   }
 
   /**
@@ -587,12 +619,15 @@ export class Upload extends BaseModel {
   }
 
   /**
-   * Get school moves reported by this upload
+   * Get school moves reported by this upload that haven’t been resolved
+   * Confirmed moves are deleted, and ignored moves are left out.
    *
    * @returns {Array<Move>} School moves
    */
   get moves() {
-    return getUploadMoves(this.id, this.context)
+    return getUploadMoves(this.id, this.context).filter(
+      (move) => !move.isIgnored
+    )
   }
 
   /**
@@ -1182,7 +1217,7 @@ export class Upload extends BaseModel {
    * Call via `User.can(action, upload)` rather than directly.
    *
    * @param {User} user - User
-   * @param {'approve'|'delete'|'reject'|'replace'|'submit'} action - Action
+   * @param {'approve'|'delete'|'reject'|'replace'|'resolve'|'submit'} action - Action
    * @returns {boolean} Upload permits user to perform action
    */
   permits(user, action) {
@@ -1227,8 +1262,12 @@ export class Upload extends BaseModel {
           TeamUploadStatus.Invalid,
           TeamUploadStatus.Requested,
           TeamUploadStatus.Processing,
-          TeamUploadStatus.Approved
+          TeamUploadStatus.Approved,
+          TeamUploadStatus.ApprovedWithIssues
         ].includes(this.teamStatus)
+      case 'resolve':
+        // Issues are resolved once the upload has been approved
+        return this.status === UploadStatus.Approved && this.hasIssues
       default:
         return false
     }

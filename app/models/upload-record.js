@@ -1,6 +1,10 @@
 import _ from 'lodash'
 
-import { UploadRecordMatch, UploadRecordOutcome } from '../enums.js'
+import {
+  UploadRecordMatch,
+  UploadRecordOutcome,
+  UploadRecordResolution
+} from '../enums.js'
 import { Patient, School } from '../models.js'
 import { stringToBoolean } from '../utils/string.js'
 
@@ -66,6 +70,10 @@ export function getUnmatchedDemographics(patient, changes) {
  *   record in Mavis, keyed by field
  * @property {string} [school_id] - School in the file, if a child record that
  *   says which school the child attends (class lists are for one school)
+ * @property {UploadRecordResolution} [resolution] - How a close match was
+ *   resolved, once the upload was approved
+ * @property {object} [previous] - Values in Mavis that accepted changes
+ *   replaced, keyed by field
  */
 
 /**
@@ -103,6 +111,8 @@ export class UploadRecord extends BaseModel {
     this.matchedOn = options?.matchedOn
     this.pdsMatch = stringToBoolean(options?.pdsMatch)
     this.changes = options?.changes || {}
+    this.resolution = options?.resolution
+    this.previous = options?.previous
   }
 
   /**
@@ -157,6 +167,25 @@ export class UploadRecord extends BaseModel {
     }
 
     return `${reason} ${_.upperFirst(list(unmatched))} does not match.`
+  }
+
+  /**
+   * Record is a close match that hasn’t been resolved yet
+   *
+   * @returns {boolean} Record is an outstanding issue
+   */
+  get isOutstanding() {
+    return this.isCloseMatch && !this.resolution
+  }
+
+  /**
+   * Record can be kept as a new record, alongside the record in Mavis
+   * As in Mavis, only if it wasn’t matched on NHS number.
+   *
+   * @returns {boolean} Record can be kept as a new record
+   */
+  get canKeepBoth() {
+    return this.isOutstanding && this.matchedOn !== UploadRecordMatch.NhsNumber
   }
 }
 

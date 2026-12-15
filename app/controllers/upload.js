@@ -1,13 +1,22 @@
 import wizard from '@x-govuk/govuk-prototype-wizard'
 
-import { UploadFormat, UploadStatus, UploadType } from '../enums.js'
+import {
+  UploadFormat,
+  UploadRecordResolution,
+  UploadStatus,
+  UploadType
+} from '../enums.js'
 import { Upload } from '../models.js'
 import { getDateValueDifference, today } from '../utils/date.js'
 import { deleteUploadMoves } from '../utils/moves.js'
 import { getResults, getPagination } from '../utils/pagination.js'
 import { saveAndRedirect } from '../utils/redirect.js'
 import { formatYearGroup } from '../utils/string.js'
-import { getUploadOutcome, processUpload } from '../utils/upload.js'
+import {
+  getUploadOutcome,
+  processUpload,
+  resolveUploadRecord
+} from '../utils/upload.js'
 import { getFilterParams } from '../utils/url.js'
 
 export const uploadController = {
@@ -82,9 +91,17 @@ export const uploadController = {
 
     // Child records have a tab for each outcome, school moves a tab for each
     // type of move, and parent contacts a tab for new and updated contacts.
+    // Once all the issues in an approved upload have been reviewed, there are
+    // no possible duplicates or records with changes left, so no tabs for them.
+    const isReviewed = (value) =>
+      upload.status === UploadStatus.Approved &&
+      ['possibleDuplicate', 'changesToReview'].includes(value) &&
+      upload.summary.childRecords[value] === 0
+    const outcomes = ['new', 'updated', 'possibleDuplicate', 'changesToReview']
+
     const tabsBySection = {
       childRecords: {
-        tabs: ['new', 'updated', 'possibleDuplicate', 'changesToReview'],
+        tabs: outcomes.filter((value) => !isReviewed(value)),
         counts: upload.summary.childRecords,
         labels: 'upload.records.tabs'
       },
@@ -125,6 +142,91 @@ export const uploadController = {
     response.locals.pages = getPagination(changes, request.query, 40)
 
     return response.render('upload/records')
+  },
+
+  /**
+   * Resolve a close match in an approved upload: accept the changes, keep
+   * the record in Mavis, or keep both
+   *
+   * @type {RequestHandler<Record<string, string>>}
+   */
+  resolveRecord(request, response) {
+    const { patient_uuid } = request.params
+    const { decision } = request.body
+    const { data } = request.session
+    const { __, account, upload } = response.locals
+
+    const record = upload.findRecord(patient_uuid)
+    const resolution = {
+      accept: UploadRecordResolution.Accepted,
+      reject: UploadRecordResolution.Rejected,
+      keepBoth: UploadRecordResolution.KeptBoth
+    }[decision]
+
+    const canResolve =
+      account.can('resolve', upload) &&
+      record?.isOutstanding &&
+      resolution &&
+      (resolution !== UploadRecordResolution.KeptBoth || record.canKeepBoth)
+
+    if (canResolve) {
+      resolveUploadRecord(upload, record, resolution, data)
+
+      request.flash(
+        'success',
+        __(`upload.resolve.${decision}.success`, {
+          name: record.patient.fullName
+        })
+      )
+    }
+
+    return saveAndRedirect(
+      request,
+      response,
+      request.get('Referrer') || upload.uri
+    )
+  },
+
+  /**
+   * Resolve school moves in an approved upload: confirm or ignore one move,
+   * or all moves of a type (for example, all children leaving the school)
+   *
+   * @type {RequestHandler<Record<string, string>>}
+   */
+  resolveMoves(request, response) {
+    const { move_uuid } = request.params
+    const { decision, type } = request.body
+    const { data } = request.session
+    const { __, __mf, account, upload } = response.locals
+
+    const moves = move_uuid
+      ? upload.moves.filter(({ uuid }) => uuid === move_uuid)
+      : upload.findSectionChanges('schoolMoves', type).map(({ move }) => move)
+
+    if (account.can('resolve', upload) && moves.length > 0) {
+      for (const move of moves) {
+        if (decision === 'ignore') {
+          move.ignore(move.uuid, data)
+        } else {
+          move.switch(move.uuid, data)
+        }
+      }
+
+      request.flash(
+        'success',
+        move_uuid
+          ? __(`move.${decision}.success`, { move: moves[0] })
+          : __mf(`upload.resolveMoves.${decision}.success`, {
+              count: moves.length
+            })
+      )
+    }
+
+    return saveAndRedirect(
+      request,
+      response,
+      request.get('Referrer') || upload.uri
+    )
   },
 
   /**

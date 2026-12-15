@@ -1,4 +1,9 @@
-import { UploadFormat, UploadOutcome, UploadType } from '../enums.js'
+import {
+  UploadFormat,
+  UploadOutcome,
+  UploadRecordResolution,
+  UploadType
+} from '../enums.js'
 import { generateUploadContactChanges } from '../generators/contact-relationship.js'
 import { generateUploadMoves } from '../generators/move.js'
 import { defaultUploadProfile } from '../generators/upload-profile.js'
@@ -6,7 +11,7 @@ import {
   generateUploadFile,
   generateUploadRecordOutcomes
 } from '../generators/upload-record.js'
-import { Patient, UploadRecord } from '../models.js'
+import { Patient, Upload, UploadRecord } from '../models.js'
 
 import { createMoves, deleteUploadMoves } from './moves.js'
 
@@ -189,7 +194,75 @@ export function processUpload(
   return upload
 }
 
+
+/**
+ * Resolve a close match in an approved upload
+ *
+ * - Accepted: the values in the file replace those in the child’s record.
+ *   The values they replace are kept with the record in the upload, to show
+ *   what changed.
+ * - Rejected: the child’s record is kept as it is
+ * - KeptBoth: a new record is added, with the values in the file
+ *
+ * @param {Upload} upload - Upload
+ * @param {UploadRecord} record - Record in the file
+ * @param {UploadRecordResolution} resolution - Resolution
+ * @param {object} context - Context
+ */
+export function resolveUploadRecord(upload, record, resolution, context) {
+  const { patient } = record
+  const { yearGroup, ...values } = record.changes
+
+  // Year groups are stored as the child’s academic year group
+  const updates = {
+    ...values,
+    ...(yearGroup !== undefined && { academicYearGroup: yearGroup })
+  }
+
+  let { patient_uuid } = record
+  let previous
+
+  if (resolution === UploadRecordResolution.Accepted) {
+    previous = Object.fromEntries(
+      Object.keys(record.changes).map((key) => [key, patient[key]])
+    )
+    Patient.update(patient.uuid, updates, context)
+  }
+
+  if (resolution === UploadRecordResolution.KeptBoth) {
+    const newPatient = Patient.create(
+      {
+        firstName: patient.firstName,
+        lastName: patient.lastName,
+        dob: patient.dob,
+        gender: patient.gender,
+        address: patient.address,
+        school_id: patient.school_id,
+        registrationGroup: patient.registrationGroup,
+        ...updates
+      },
+      context
+    )
+    patient_uuid = newPatient.uuid
+  }
+
+  Upload.update(
+    upload.id,
+    {
+      records: upload.records.map((item) => ({
+        ...item.toJSON(),
+        ...(item.patient_uuid === record.patient_uuid && {
+          resolution,
+          previous,
+          patient_uuid
+        })
+      }))
+    },
+    context
+  )
+}
+
 /**
  * @import { UploadProfile } from '../generators/upload-profile.js'
- * @import { Move, Upload } from '../models.js'
+ * @import { Move } from '../models.js'
  */

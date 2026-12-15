@@ -92,6 +92,7 @@ const UPLOAD_STATUS_COLOURS = {
   [UploadStatus.Pending]: 'blue',
   [SchoolUploadStatus.Submitted]: 'aqua-green',
   [UploadStatus.Approved]: 'green',
+  [UploadStatus.ApprovedWithIssues]: 'orange',
   [UploadStatus.Rejected]: 'yellow',
   [UploadStatus.Review]: 'blue',
   [UploadStatus.Invalid]: 'red'

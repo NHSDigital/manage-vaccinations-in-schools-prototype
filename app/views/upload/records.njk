@@ -8,6 +8,8 @@
   {% set title = __("upload.records.title") %}
 {% endif %}
 
+{% set canResolve = account.can("resolve", upload) %}
+
 {% block beforeContent %}
   {{ backLink({
     href: upload.uri
@@ -39,6 +41,29 @@
     size: "m"
   }) }}
 
+  {% if section == "schoolMoves" and canResolve and results.count %}
+    {# Once approved, every move in this tab can be resolved at once #}
+    <form method="post" action="{{ upload.uri }}/moves" novalidate>
+      <input type="hidden" name="type" value="{{ tab }}">
+      {{ appButtonGroup({
+        buttons: [
+          {
+            text: __("upload.resolveMoves.switch.label"),
+            variant: "secondary",
+            name: "decision",
+            value: "switch"
+          },
+          {
+            text: __("upload.resolveMoves.ignore.label"),
+            variant: "secondary",
+            name: "decision",
+            value: "ignore"
+          }
+        ]
+      }) }}
+    </form>
+  {% endif %}
+
   {#
     A card for each child: their row in the file, then a table of what
     changes, with the value in the file next to the value in Mavis
@@ -67,7 +92,7 @@
 
           {# Why a possible duplicate was matched to a record in Mavis #}
           {% if not change.parentChanges and not change.move %}
-            {% if change.record.isCloseMatch and change.record.matchReason %}
+            {% if change.record.isOutstanding and change.record.matchReason %}
               {{ change.record.matchReason | nhsukMarkdown }}
             {% endif %}
           {% endif %}
@@ -75,10 +100,10 @@
 
         {% if change.move %}
           {# School move: the school in the file next to the school in Mavis #}
-          <div class="nhsuk-grid-column-three-quarters">
+          <form class="nhsuk-grid-column-three-quarters" method="post" action="{{ upload.uri }}/moves/{{ change.move.uuid }}" novalidate>
             {{ table({
               compact: true,
-              lastRowBorder: false,
+              lastRowBorder: true if canResolve else false,
               head: [
                 {
                   text: __("upload.records.table.existing"),
@@ -94,7 +119,27 @@
                 { html: change.move.formatted.to_urn | highlightDifference(change.move.formatted.from_urn) }
               ]]
             }) }}
-          </div>
+
+            {# Once approved, a school move can be resolved #}
+            {{ appButtonGroup({
+              buttons: [
+                {
+                  text: __("upload.resolveMove.switch"),
+                  small: true,
+                  variant: "secondary",
+                  name: "decision",
+                  value: "switch"
+                },
+                {
+                  text: __("upload.resolveMove.ignore"),
+                  small: true,
+                  variant: "secondary",
+                  name: "decision",
+                  value: "ignore"
+                }
+              ]
+            }) if canResolve }}
+          </form>
         {% elif change.parentChanges %}
           {# Contact details: a table for each parent #}
           <div class="nhsuk-grid-column-three-quarters">
@@ -148,7 +193,8 @@
             {% endfor %}
           </div>
         {% else %}
-        <div class="nhsuk-grid-column-three-quarters">
+        <form class="nhsuk-grid-column-three-quarters" method="post" action="{{ upload.uri }}/records/{{ change.record.patient_uuid }}" novalidate>
+          {% set canResolveRecord = canResolve and change.record.isOutstanding %}
           {% set rows = [] %}
           {% for fieldChange in change.fieldChanges %}
             {% set rows = rows | push([
@@ -162,7 +208,7 @@
             {{ table({
               compact: true,
               firstCellIsHeader: true,
-              lastRowBorder: false,
+              lastRowBorder: true if canResolveRecord else false,
               head: [
                 {
                   text: __("upload.records.table.value"),
@@ -177,7 +223,7 @@
               ],
               rows: rows
             }) }}
-          {% elif change.record.isNew %}
+          {% elif change.record.isNew or change.record.resolution == UploadRecordResolution.KeptBoth %}
             {# A new record, with the details that identify the child #}
             {{ summaryList({
               lastRowBorder: false,
@@ -203,7 +249,34 @@
           {% else %}
             {{ __("upload.records.unchanged") | nhsukMarkdown }}
           {% endif %}
-        </div>
+
+          {# Once approved, a close match can be resolved #}
+          {{ appButtonGroup({
+            buttons: [
+              {
+                text: __("upload.resolve.reject.label"),
+                small: true,
+                variant: "secondary",
+                name: "decision",
+                value: "reject"
+              },
+              {
+                text: __("upload.resolve.accept.label"),
+                small: true,
+                variant: "secondary",
+                name: "decision",
+                value: "accept"
+              },
+              {
+                text: __("upload.resolve.keepBoth.label"),
+                small: true,
+                variant: "secondary",
+                name: "decision",
+                value: "keepBoth"
+              } if change.record.canKeepBoth
+            ]
+          }) if canResolveRecord }}
+        </form>
         {% endif %}
       </div>
     {% endcall %}

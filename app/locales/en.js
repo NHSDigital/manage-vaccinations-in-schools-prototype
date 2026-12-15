@@ -4290,6 +4290,36 @@ export const en = {
         registration: 'Registration group'
       }
     },
+    resolve: {
+      accept: {
+        label: 'Use uploaded record',
+        success: 'Changes to {{name}}’s record accepted'
+      },
+      reject: {
+        label: 'Keep existing record',
+        success: '{{name}}’s existing record kept'
+      },
+      keepBoth: {
+        label: 'Keep both records',
+        success: 'New record created for {{name}}'
+      }
+    },
+    resolveMove: {
+      switch: 'Confirm move',
+      ignore: 'Ignore move'
+    },
+    resolveMoves: {
+      switch: {
+        label: 'Confirm all moves',
+        success:
+          '{count, plural, one {1 school move} other {# school moves}} confirmed'
+      },
+      ignore: {
+        label: 'Ignore all moves',
+        success:
+          '{count, plural, one {1 school move} other {# school moves}} ignored'
+      }
+    },
     continue: {
       title: 'Are you sure you want to continue with this upload?',
       description:
@@ -4331,6 +4361,10 @@ export const en = {
       },
       parentContacts: {
         title: 'Parent contacts'
+      },
+      actions: {
+        issues: 'Review issues',
+        moves: 'Review moves'
       },
       stopped: {
         title: 'Too many records could not be matched'
