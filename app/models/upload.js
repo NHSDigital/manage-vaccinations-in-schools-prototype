@@ -1,8 +1,13 @@
 import { fakerEN_GB as faker } from '@faker-js/faker'
+import _ from 'lodash'
 
+import uploadChecks from '../datasets/upload-checks.js'
 import {
+  ContactType,
   SchoolUploadStatus,
   TeamUploadStatus,
+  UploadCheckLevel,
+  UploadRecordMatch,
   UploadStatus,
   UploadType
 } from '../enums.js'
@@ -22,12 +27,13 @@ import {
 } from '../utils/moves.js'
 import {
   formatList,
+  formatNhsNumber,
   formatProgress,
   formatTag,
   formatWithSecondaryText,
+  formatYearGroup,
   formatYearGroups,
-  stringToArray,
-  stringToBoolean
+  stringToArray
 } from '../utils/string.js'
 
 import { BaseModel } from './base.js'
@@ -50,7 +56,6 @@ import { BaseModel } from './base.js'
  * @property {string} [rejectedBy_uid] - Rejected by
  * @property {string} [rejectionReason] - Rejection reason
  * @property {object} [validations] - File validations, keyed by row number
- * @property {boolean} [hasFailed] - Records failed data integrity checks
  * @property {Record<string, Array<ContactOptions>>} [contactChanges] -
  *   New contact points for parents found in the file, keyed by contact UUID
  * @property {Array<ContactRelationshipOptions>} [newContactRelationships] -
@@ -59,6 +64,228 @@ import { BaseModel } from './base.js'
  * @property {Array<UploadRecordOptions>} [records] - Records in the file, and
  *   what each would change in Mavis
  * @property {Array<string>} [assignee_emails] - School emails request sent to
+ */
+
+/**
+ * URNs used for children whose school is not known, and who are home-educated
+ */
+const UNKNOWN_SCHOOL_URN = '888888'
+const HOME_EDUCATED_URN = '999999'
+
+/**
+ * Fields that can differ in a close match, grouped as Mavis reports them
+ */
+const CLOSE_MATCH_FIELD_GROUPS = {
+  name: ['firstName', 'lastName'],
+  dob: ['dob'],
+  gender: ['gender'],
+  address: ['address'],
+  nhsNumber: ['nhsn'],
+  yearGroup: ['yearGroup'],
+  registration: ['registrationGroup']
+}
+
+/**
+ * Get groups of fields that differ between a record in a file and Mavis
+ *
+ * @param {UploadRecord} [record] - Record in the file
+ * @returns {Array<string>} Groups of fields (for example, `dob`)
+ */
+function getChangedFields(record) {
+  return Object.keys(CLOSE_MATCH_FIELD_GROUPS).filter((group) =>
+    CLOSE_MATCH_FIELD_GROUPS[group].some(
+      (key) => key in (record?.changes || {})
+    )
+  )
+}
+
+/**
+ * Get each group of fields, formatted to show what changes
+ */
+const FIELD_VALUES = {
+  name: ({ firstName, lastName }) =>
+    [firstName, lastName].filter(Boolean).join(' '),
+  dob: ({ dob }) => dob && formatDate(new Date(dob), { dateStyle: 'long' }),
+  gender: ({ gender }) => gender,
+  address: ({ address }) =>
+    address && Object.values(address).filter(Boolean).join('<br>'),
+  nhsNumber: ({ nhsn }) => formatNhsNumber(nhsn),
+  yearGroup: ({ yearGroup }) => formatYearGroup(yearGroup),
+  registration: ({ registrationGroup }) => registrationGroup
+}
+
+/**
+ * Get what approving an upload would change in a child’s record
+ *
+ * @param {UploadRecord} [record] - Record in the file
+ * @returns {Array<{field: string, before: string, after: string}>} Changes
+ *   to each group of fields
+ */
+function getFieldChanges(record) {
+  const patient = record?.patient
+
+  if (!patient) {
+    return []
+  }
+
+  const current = {
+    firstName: patient.firstName,
+    lastName: patient.lastName,
+    dob: patient.dob,
+    gender: patient.gender,
+    address: patient.address,
+    nhsn: patient.nhsn,
+    yearGroup: patient.yearGroup,
+    registrationGroup: patient.registrationGroup
+  }
+  const uploaded = { ...current, ...record.changes }
+
+  return getChangedFields(record).map((field) => ({
+    field,
+    before: FIELD_VALUES[field](current),
+    after: FIELD_VALUES[field](uploaded)
+  }))
+}
+
+/**
+ * Sort changes by the row number of their record in the file
+ * Changes for children who aren’t in the file come last.
+ *
+ * @param {Array<UploadChange>} changes - Changes
+ * @returns {Array<UploadChange>} Sorted changes
+ */
+function sortByRow(changes) {
+  return _.sortBy(changes, ({ row }) => row ?? Infinity)
+}
+
+/**
+ * Filters for the changes approving an upload would make
+ *
+ * Used both to count changes for the review screen, and to list them, so the
+ * numbers on the review screen always match the lists they link to.
+ */
+// Close matches are possible duplicates (matched on demographics) or
+// records with changes to review (matched on NHS number), as in Mavis.
+const RECORD_OUTCOMES = {
+  new: (record) => record.isNew,
+  updated: (record) => record.isUpdated,
+  closeMatch: (record) => record.isCloseMatch,
+  possibleDuplicate: (record) =>
+    record.isCloseMatch && record.matchedOn === UploadRecordMatch.Demographics,
+  changesToReview: (record) =>
+    record.isCloseMatch && record.matchedOn === UploadRecordMatch.NhsNumber
+}
+
+const MOVES = {
+  joining: (move, upload) => move.to_urn === upload.school_id,
+  leaving: (move, upload) => move.from_urn === upload.school_id,
+  toSchool: ({ to_urn }) =>
+    to_urn !== UNKNOWN_SCHOOL_URN && to_urn !== HOME_EDUCATED_URN,
+  toUnknownSchool: ({ to_urn }) => to_urn === UNKNOWN_SCHOOL_URN,
+  toHomeEducated: ({ to_urn }) => to_urn === HOME_EDUCATED_URN
+}
+
+const CONTACTS = {
+  added: ({ isNewContact }) => isNewContact,
+  updated: ({ isNewContact }) => !isNewContact,
+  phone: ({ contactTypes }) => contactTypes.includes(ContactType.Phone),
+  email: ({ contactTypes }) => contactTypes.includes(ContactType.Email)
+}
+
+/**
+ * Get the level of a check, if its value passes one of its thresholds
+ *
+ * @param {UploadCheck} check - Check
+ * @param {number} value - Value, as a share of an upload’s records
+ * @returns {UploadCheckLevel|undefined} Level
+ */
+function getCheckLevel({ above = {}, below = {} }, value) {
+  if (value > above.error || value < below.error) {
+    return UploadCheckLevel.Error
+  }
+
+  if (value > above.warning || value < below.warning) {
+    return UploadCheckLevel.Warning
+  }
+}
+
+/**
+ * @typedef {object} UploadCheckOutcome
+ * @property {string} section - Part of the summary checked (for example,
+ *   `childRecords`), to show the check with
+ * @property {number} count - Number checked
+ * @property {number} value - Number checked, as a share of the upload’s
+ *   records
+ * @property {UploadCheckLevel} level - Level
+ * @property {number} threshold - Threshold passed, as a share of records
+ */
+
+/**
+ * @typedef {UploadCheck & UploadCheckOutcome} UploadCheckResult
+ */
+
+/**
+ * @typedef {object} UploadChangeFilters
+ * @property {'new'|'updated'|'closeMatch'|'possibleDuplicate'|'changesToReview'} [outcome]
+ *   - Record outcome
+ * @property {string} [field] - Group of fields that differs in a close match
+ *   (for example, `dob`)
+ * @property {'joining'|'leaving'|'toSchool'|'toUnknownSchool'|'toHomeEducated'} [move]
+ *   - School move
+ * @property {'added'|'updated'|'phone'|'email'} [contacts] - Parent contact
+ *   change
+ */
+
+/**
+ * @typedef {object} UploadChange
+ * @property {Patient} patient - Child the change is for
+ * @property {UploadRecord} [record] - Child’s record in the file (children
+ *   leaving a school aren’t in it)
+ * @property {number} [row] - Row number of the record in the file
+ * @property {Array<{field: string, before: string, after: string}>} [fieldChanges]
+ *   - Changes to the child’s record
+ * @property {Move} [move] - School move
+ * @property {ContactRelationship} [contactRelationship] - Parent contact
+ * @property {boolean} [isNewContact] - Parent contact is new to Mavis
+ * @property {Array<ContactType>} [contactTypes] - Contact details changed
+ * @property {Array<{type: ContactType, before: string, after: string}>} [contactChanges]
+ *   - Changes to the parent’s contact details
+ */
+
+/**
+ * @typedef {object} UploadSummary
+ * @property {number} records - Records in the file
+ * @property {object} pds - Records matched to a PDS record
+ * @property {number} pds.matches - Number of records
+ * @property {number} pds.rate - Share of records (0 to 1)
+ * @property {object} childRecords - Changes to child records
+ * @property {number} childRecords.new - Records approving adds
+ * @property {number} childRecords.updated - Records approving updates
+ * @property {number} childRecords.possibleDuplicate - Close matches matched
+ *   on demographics
+ * @property {number} childRecords.changesToReview - Close matches matched on
+ *   NHS number
+ * @property {object} childRecords.closeMatches - Records to review
+ * @property {number} childRecords.closeMatches.total - Number of records
+ * @property {Record<string, number>} childRecords.closeMatches.fields - Close
+ *   matches where each group of fields differs (one record can differ in more
+ *   than one group)
+ * @property {object} schoolMoves - School moves
+ * @property {number} schoolMoves.total - School moves to review
+ * @property {number} schoolMoves.joining - Pupils joining the school
+ * @property {number} schoolMoves.leaving - Pupils leaving the school
+ * @property {number} schoolMoves.toSchool - Children moving to another school
+ * @property {number} schoolMoves.toUnknownSchool - Children moving to an
+ *   unknown school
+ * @property {number} schoolMoves.toHomeEducated - Children moving to home
+ *   education
+ * @property {object} parentContacts - Changes to parent contacts
+ * @property {number} parentContacts.added - Parents approving adds
+ * @property {number} parentContacts.updated - Parents approving updates
+ * @property {number} parentContacts.phone - Parents whose phone number
+ *   approving updates
+ * @property {number} parentContacts.email - Parents whose email address
+ *   approving updates
  */
 
 /**
@@ -124,7 +351,6 @@ export class Upload extends BaseModel {
     this.rejectedAt = options?.rejectedAt && new Date(options.rejectedAt)
     this.rejectionReason = options?.rejectionReason
     this.validations = options?.validations || {}
-    this.hasFailed = stringToBoolean(options?.hasFailed)
     this.contactChanges = options?.contactChanges || {}
     const newContactRelationships = options?.newContactRelationships || []
     this.newContactRelationships = newContactRelationships.map(
@@ -182,16 +408,14 @@ export class Upload extends BaseModel {
   }
 
   /**
-   * File passed validation and data checks
+   * File passed validation
    * Only these files are compared with records in Mavis, to find school moves,
    * new contact details and year group changes
    *
-   * @returns {boolean} File passed validation and data checks
+   * @returns {boolean} File passed validation
    */
   get hasPassedChecks() {
-    return (
-      Boolean(this.uploadedAt) && !this.hasValidationErrors && !this.hasFailed
-    )
+    return Boolean(this.uploadedAt) && !this.hasValidationErrors
   }
 
   /**
@@ -247,7 +471,6 @@ export class Upload extends BaseModel {
     if (!this.uploadedAt) return UploadStatus.Requested
     if (this.progress < 100) return UploadStatus.Processing
     if (this.hasValidationErrors) return UploadStatus.Invalid
-    if (this.hasFailed) return UploadStatus.Failed
 
     // School users check their upload before sending it to a SAIS team
     if (this.uploadedBy?.isSchoolUser && !this.submittedAt) {
@@ -433,6 +656,267 @@ export class Upload extends BaseModel {
    */
   get patientsMovingOut() {
     return getPatientsMovingOut(this.moves, this.school_id)
+  }
+
+  /**
+   * Find a child’s record in the file
+   *
+   * @param {string} patient_uuid - Patient UUID
+   * @returns {UploadRecord|undefined} Record
+   */
+  findRecord(patient_uuid) {
+    return this.records.find((record) => record.patient_uuid === patient_uuid)
+  }
+
+  /**
+   * Get the row number of a record in the file
+   * Numbered from 1, as validation errors are.
+   *
+   * @param {UploadRecord} [record] - Record
+   * @returns {number|undefined} Row number
+   */
+  getRow(record) {
+    const index = this.records.indexOf(record)
+
+    return index === -1 ? undefined : index + 1
+  }
+
+  /**
+   * Get changes to parent contacts, one for each parent
+   *
+   * @returns {Array<UploadChange>} Changes
+   */
+  get contactRelationshipChanges() {
+    const added = this.newContactRelationships.map((contactRelationship) => ({
+      contactRelationship,
+      isNewContact: true,
+      contactTypes: []
+    }))
+
+    const updated = Object.entries(this.contactChanges)
+      .map(([uuid, contacts]) => {
+        const contactRelationship = ContactRelationship.findOne(
+          uuid,
+          this.context
+        )
+
+        return {
+          contactRelationship,
+          isNewContact: false,
+          contactTypes: _.uniq(contacts.map(({ type }) => type)),
+          contactChanges: contacts.map(({ type, value }) => ({
+            type,
+            before: contactRelationship?.activeContacts.find(
+              (contact) => contact.type === type
+            )?.value,
+            after: value
+          }))
+        }
+      })
+      .filter(({ contactRelationship }) => contactRelationship)
+
+    return [...added, ...updated].map((change) => {
+      const record = this.findRecord(change.contactRelationship.patient_uuid)
+
+      return {
+        ...change,
+        patient: change.contactRelationship.patient,
+        record,
+        row: this.getRow(record)
+      }
+    })
+  }
+
+  /**
+   * Find changes approving the upload would make, in the order of their
+   * records in the file. Without filters, gets every record in the file.
+   *
+   * @param {UploadChangeFilters} [filters] - Filters
+   * @returns {Array<UploadChange>} Changes
+   */
+  findChanges(filters = {}) {
+    const { outcome, field, move, contacts } = filters
+
+    if (move) {
+      const isMove = MOVES[move] || (() => true)
+      const moves = this.moves
+        .filter((schoolMove) => isMove(schoolMove, this))
+        .map((schoolMove) => {
+          const record = this.findRecord(schoolMove.patient_uuid)
+
+          return {
+            patient: schoolMove.patient,
+            record,
+            row: this.getRow(record),
+            move: schoolMove
+          }
+        })
+
+      return sortByRow(moves)
+    }
+
+    if (contacts) {
+      return sortByRow(
+        this.contactRelationshipChanges.filter(
+          (change) => !CONTACTS[contacts] || CONTACTS[contacts](change)
+        )
+      )
+    }
+
+    return this.records
+      .filter(
+        (record) =>
+          !RECORD_OUTCOMES[outcome] || RECORD_OUTCOMES[outcome](record)
+      )
+      .filter(
+        (record) =>
+          !CLOSE_MATCH_FIELD_GROUPS[field] ||
+          getChangedFields(record).includes(field)
+      )
+      .map((record) => ({
+        patient: record.patient,
+        record,
+        row: this.getRow(record),
+        fieldChanges: getFieldChanges(record)
+      }))
+  }
+
+  /**
+   * Get summary of what approving the upload would change
+   * Each number is the number of changes `findChanges` finds for the same
+   * filters.
+   *
+   * @returns {UploadSummary} Summary
+   */
+  get summary() {
+    const { records } = this
+    const total = (filters) => this.findChanges(filters).length
+
+    /**
+     * Count changes for each of a set of filters
+     *
+     * @param {(value: string) => object} filters - Get filters for a value
+     * @param {object} values - Values to count, as keys
+     * @returns {any} Counts, keyed by value
+     */
+    const totals = (filters, values) =>
+      Object.fromEntries(
+        Object.keys(values).map((value) => [value, total(filters(value))])
+      )
+
+    return {
+      records: records.length,
+      pds: {
+        matches: this.pdsMatchCount,
+        rate: records.length ? this.pdsMatchCount / records.length : 0
+      },
+      childRecords: {
+        new: total({ outcome: 'new' }),
+        updated: total({ outcome: 'updated' }),
+        possibleDuplicate: total({ outcome: 'possibleDuplicate' }),
+        changesToReview: total({ outcome: 'changesToReview' }),
+        closeMatches: {
+          total: total({ outcome: 'closeMatch' }),
+          fields: totals(
+            (field) => ({ outcome: 'closeMatch', field }),
+            CLOSE_MATCH_FIELD_GROUPS
+          )
+        }
+      },
+      schoolMoves: {
+        total: this.moves.length,
+        ...totals((move) => ({ move }), MOVES)
+      },
+      parentContacts: totals((contacts) => ({ contacts }), CONTACTS)
+    }
+  }
+
+  /**
+   * Get checks the upload doesn’t pass, errors first, then in order of
+   * priority. Only child records and class lists are checked, as in Mavis.
+   *
+   * @returns {Array<UploadCheckResult>} Checks
+   */
+  get checks() {
+    const { summary, type } = this
+
+    if (summary.records === 0 || type === UploadType.Report) {
+      return []
+    }
+
+    const results = uploadChecks
+      .filter(({ types }) => !types || types.includes(type))
+      .filter(({ minRecords = 0 }) => summary.records >= minRecords)
+      .map((check) => {
+        const count = _.get(summary, check.measure)
+        const value = count / summary.records
+        const level = getCheckLevel(check, value)
+        const thresholds = check.below || check.above
+
+        return (
+          level && {
+            ...check,
+            section: check.section || check.measure.split('.')[0],
+            count,
+            value,
+            level,
+            threshold: thresholds[level.toLowerCase()]
+          }
+        )
+      })
+      .filter(Boolean)
+
+    const errors = results.filter(
+      ({ level }) => level === UploadCheckLevel.Error
+    )
+    const warnings = results.filter(
+      ({ level }) => level === UploadCheckLevel.Warning
+    )
+
+    // An error that stops review is shown on its own
+    const stop = errors.find(({ stopsReview }) => stopsReview)
+    if (stop) {
+      return [stop]
+    }
+
+    return [...errors, ...warnings]
+  }
+
+  /**
+   * Find the first check the upload doesn’t pass for a number in its summary
+   * (or any number within it), errors first
+   *
+   * @param {string} measure - Number in the summary (for example,
+   *   `schoolMoves.joining` or `childRecords.closeMatches`)
+   * @returns {UploadCheckResult|undefined} Check
+   */
+  findCheck(measure) {
+    return this.checks.find(
+      (check) =>
+        check.measure === measure || check.measure.startsWith(`${measure}.`)
+    )
+  }
+
+  /**
+   * Upload has an error that stops review
+   * Only that error is shown, without any other checks or changes.
+   *
+   * @returns {boolean} Upload has an error that stops review
+   */
+  get isReviewStopped() {
+    const [check] = this.checks
+
+    return check?.level === UploadCheckLevel.Error && Boolean(check.stopsReview)
+  }
+
+  /**
+   * Upload can be approved
+   * Not if it has an error that stops review.
+   *
+   * @returns {boolean} Upload can be approved
+   */
+  get canApprove() {
+    return !this.isReviewStopped
   }
 
   /**
@@ -715,7 +1199,7 @@ export class Upload extends BaseModel {
 
     switch (action) {
       case 'approve':
-        return this.needsReview && hasPatients
+        return this.needsReview && hasPatients && this.canApprove
       case 'reject':
         return (
           this.type === UploadType.School && this.needsReview && hasPatients
@@ -723,7 +1207,6 @@ export class Upload extends BaseModel {
       case 'delete':
         return ![
           TeamUploadStatus.Invalid,
-          TeamUploadStatus.Failed,
           TeamUploadStatus.Requested,
           TeamUploadStatus.Processing,
           TeamUploadStatus.Approved
@@ -745,6 +1228,7 @@ Upload.relate('school_id', () => School, 'school')
  * @import { UploadFormat } from '../enums.js'
  * @import { Move } from '../models.js'
  * @import { BaseModelOptions } from './base.js'
+ * @import { UploadCheck } from '../datasets/upload-checks.js'
  * @import { ContactOptions } from './contact.js'
  * @import { ContactRelationshipOptions } from './contact-relationship.js'
  * @import { UploadRecordOptions } from './upload-record.js'

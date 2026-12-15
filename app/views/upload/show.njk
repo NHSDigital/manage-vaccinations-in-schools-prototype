@@ -155,28 +155,6 @@
         </ul>
       {% endfor %}
     {% endcall %}
-  {% elif status == UploadStatus.Failed %}
-    {% call card({
-      classes: "nhsuk-u-margin-bottom-6",
-      feature: true,
-      heading: {
-        text: __("upload.failed.title"),
-        classes: "app-card__heading--red",
-        level: 2,
-        size: "m"
-      }
-    }) %}
-      <div class="nhsuk-u-reading-width">
-        {{ __("upload.failed.description") | nhsukMarkdown }}
-      </div>
-
-      {{ actionLink({
-        text: __("upload.edit.label", upload.type | lower),
-        href: upload.uri + "/edit/file"
-      }) }}
-    {% endcall %}
-
-    {% include "upload/_failed-records.njk" %}
   {% endif %}
 
   {% if account.can("approve", upload) and account.can("delete", upload) %}

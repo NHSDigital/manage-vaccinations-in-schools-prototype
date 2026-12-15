@@ -1017,7 +1017,6 @@ export const UploadStatus = {
   Requested: 'Requested',
   Pending: 'Check before sending',
   Processing: 'Processing',
-  Failed: 'Failed',
   Invalid: 'Invalid',
   Review: 'Needs review',
   Approved: 'Approved',
@@ -1028,8 +1027,7 @@ export const UploadStatus = {
  * Outcome of processing an uploaded file
  *
  * - Invalid: a few rows have validation errors
- * - Failed: passes validation but fails data checks
- * - Valid: passes validation and data checks
+ * - Valid: passes validation
  * - WrongFormat: file is not in the chosen format
  *
  * @readonly
@@ -1037,7 +1035,6 @@ export const UploadStatus = {
  */
 export const UploadOutcome = {
   Invalid: 'Invalid',
-  Failed: 'Failed',
   Valid: 'Valid',
   WrongFormat: 'Wrong format'
 }
@@ -1077,6 +1074,20 @@ export const UploadRecordMatch = {
 }
 
 /**
+ * Level of a check on an upload that may be wrong
+ *
+ * - Warning: the upload can be approved, but should be checked first
+ * - Error: the upload can’t be approved
+ *
+ * @readonly
+ * @enum {string}
+ */
+export const UploadCheckLevel = {
+  Warning: 'Warning',
+  Error: 'Error'
+}
+
+/**
  * Upload status, as shown to SAIS teams
  *
  * Until a school admin sends an upload for approval, it is private to them.
@@ -1088,7 +1099,6 @@ export const UploadRecordMatch = {
 export const TeamUploadStatus = {
   Requested: UploadStatus.Requested,
   Processing: UploadStatus.Processing,
-  Failed: UploadStatus.Failed,
   Invalid: UploadStatus.Invalid,
   Review: UploadStatus.Review,
   Approved: UploadStatus.Approved,
@@ -1107,7 +1117,6 @@ export const TeamUploadStatus = {
 export const SchoolUploadStatus = {
   Processing: UploadStatus.Processing,
   Pending: UploadStatus.Pending,
-  Failed: UploadStatus.Failed,
   Invalid: UploadStatus.Invalid,
   Submitted: 'Sent for approval',
   Approved: UploadStatus.Approved,

@@ -4375,13 +4375,6 @@ export const en = {
       description:
         'We could not upload the spreadsheet because some information is missing or in the wrong format.\n\nFix the problems listed below in your spreadsheet, then upload it again.'
     },
-    failed: {
-      title: 'Too many records could not be matched',
-      description:
-        'The records could not be uploaded as an unusually low number of records were matched to PDS (spine). PDS successfully matched only 60 records, a 10% match rate.\n\nReview your file and try uploading it again.',
-      count:
-        '{count, plural, =0 {No unmatched records} one {1 unmatched record} other {# unmatched records}}'
-    },
     created: {
       label: 'Uploaded'
     },

@@ -266,7 +266,7 @@ export const uploadController = {
       }
 
       let nextPage = '/uploads'
-      if ([UploadStatus.Failed, UploadStatus.Invalid].includes(upload.status)) {
+      if (upload.status === UploadStatus.Invalid) {
         nextPage = upload.uri
       } else if (type === 'request') {
         nextPage = `${upload.school.uri}/uploads`
@@ -439,10 +439,15 @@ export const uploadController = {
     return (request, response) => {
       const { upload_id } = request.params
       const { data } = request.session
-      const { __, account } = response.locals
+      const { __, account, upload } = response.locals
 
       if (type === 'decision') {
         type = request.body.decision
+      }
+
+      // Uploads with an error that stops review can’t be approved
+      if (type === 'approve' && !account.can('approve', upload)) {
+        return response.redirect(upload.uri)
       }
 
       if (type === 'delete') {
