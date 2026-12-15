@@ -55,22 +55,12 @@ $app-card-colours: "blue", "green", "orange", "red";
     @include nhsuk-responsive-padding(4, "top");
   }
 
-  .nhsuk-card__heading {
-    @include nhsuk-responsive-margin(2, "bottom");
-  }
-
   .nhsuk-card__content {
     @include nhsuk-responsive-padding(4);
   }
 
   .nhsuk-card__heading-container + .nhsuk-card__content {
     padding-top: 0;
-  }
-
-  .nhsuk-button-group .nhsuk-button {
-    @include nhsuk-media-query($from: tablet) {
-      margin-bottom: 0;
-    }
   }
 }
 
@@ -123,5 +113,38 @@ $app-card-colours: "blue", "green", "orange", "red";
   // Ensure summary row border colour matches card border
   .nhsuk-summary-list__row {
     border-color: nhsuk-colour("yellow");
+  }
+}
+
+.app-card--review {
+  .nhsuk-card__heading {
+    color: $nhsuk-secondary-text-colour !important;
+    background-color: $nhsuk-border-colour !important;
+
+    @include nhsuk-font-code(true);
+    @include nhsuk-font-size(19, 1, true);
+  }
+
+  .nhsuk-body:last-child {
+    color: $nhsuk-secondary-text-colour;
+    margin-bottom: 0;
+  }
+
+  .nhsuk-summary-list,
+  .nhsuk-table:not(:has(.nhsuk-table__caption)) {
+    margin-top: nhsuk-spacing(-1);
+  }
+
+  .nhsuk-button-group {
+    margin-bottom: 0;
+  }
+
+  .nhsuk-summary-list,
+  .nhsuk-table {
+    margin-bottom: 0;
+
+    &:has(+ .nhsuk-button-group) {
+      margin-bottom: nhsuk-spacing(4);
+    }
   }
 }

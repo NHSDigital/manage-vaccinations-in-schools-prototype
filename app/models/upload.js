@@ -250,6 +250,8 @@ function getCheckLevel({ above = {}, below = {} }, value) {
  * @property {Array<ContactType>} [contactTypes] - Contact details changed
  * @property {Array<{type: ContactType, before: string, after: string}>} [contactChanges]
  *   - Changes to the parent’s contact details
+ * @property {Array<UploadChange>} [parentChanges] - Changes to each of the
+ *   child’s parents
  */
 
 /**
@@ -630,6 +632,18 @@ export class Upload extends BaseModel {
   }
 
   /**
+   * Get types of school move an upload can report
+   * Only class lists have a school for children to join or leave.
+   *
+   * @returns {Array<string>} Types of school move
+   */
+  get moveTypes() {
+    return this.type === UploadType.School
+      ? ['joining', 'leaving']
+      : ['toSchool', 'toUnknownSchool', 'toHomeEducated']
+  }
+
+  /**
    * Get school moves reported by this upload
    *
    * @returns {Array<Move>} School moves
@@ -779,6 +793,51 @@ export class Upload extends BaseModel {
         row: this.getRow(record),
         fieldChanges: getFieldChanges(record)
       }))
+  }
+
+  /**
+   * Find changes in a part of the review screen, of one type or all of them
+   *
+   * @param {'childRecords'|'schoolMoves'|'parentContacts'} section - Section
+   * @param {string} [type] - Type of change (for example, `new` or `joining`)
+   * @returns {Array<UploadChange>} Changes
+   */
+  findSectionChanges(section, type) {
+    switch (section) {
+      case 'childRecords':
+        if (RECORD_OUTCOMES[type]) {
+          return this.findChanges({
+            outcome: /** @type {UploadChangeFilters['outcome']} */ (type)
+          })
+        }
+
+        // Every record approving the upload adds, updates or needs reviewing
+        return this.findChanges().filter(({ record }) =>
+          Object.values(RECORD_OUTCOMES).some((isOutcome) => isOutcome(record))
+        )
+      case 'schoolMoves':
+        return this.findChanges({
+          move: /** @type {UploadChangeFilters['move']} */ (
+            MOVES[type] ? type : 'all'
+          )
+        })
+      case 'parentContacts': {
+        // One change for each child, with the changes to each of their parents
+        const changes = this.findChanges({
+          contacts: /** @type {UploadChangeFilters['contacts']} */ (
+            CONTACTS[type] ? type : 'all'
+          )
+        })
+        const byChild = _.groupBy(changes, ({ patient }) => patient?.uuid)
+
+        return Object.values(byChild).map((parentChanges) => ({
+          ...parentChanges[0],
+          parentChanges
+        }))
+      }
+      default:
+        return this.findChanges()
+    }
   }
 
   /**

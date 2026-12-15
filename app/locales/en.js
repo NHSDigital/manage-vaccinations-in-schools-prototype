@@ -4309,6 +4309,71 @@ export const en = {
         uploaded: 'New parent contacts'
       }
     },
+    records: {
+      title: 'Records in this upload',
+      results:
+        '{count, plural, =0 {No records} one {Showing <b>{from}</b> to <b>{to}</b> of <b>{count}</b> record} other {Showing <b>{from}</b> to <b>{to}</b> of <b>{count}</b> records}}',
+      table: {
+        caption: 'Records',
+        value: 'Value',
+        uploaded: 'Uploaded record',
+        existing: 'Existing record'
+      },
+      tabs: {
+        new: 'New records',
+        updated: 'Updated records',
+        possibleDuplicate: 'Duplicate records',
+        changesToReview: 'Records with changes'
+      },
+      titles: {
+        new: 'New records',
+        updated: 'Updated records already in Mavis',
+        possibleDuplicate: 'Possible duplicate records to review',
+        changesToReview: 'Records with changes to review',
+        joining: 'Children joining {{school}}',
+        leaving: 'Children leaving {{school}}',
+        toSchool: 'Children moving to another school',
+        toUnknownSchool: 'Children moving to an unknown school',
+        toHomeEducated: 'Children moving to home education',
+        contacts: {
+          added: 'New parent contacts',
+          updated: 'Updated parent contacts'
+        }
+      },
+      types: {
+        joining: 'Joining school',
+        leaving: 'Leaving school',
+        toSchool: 'Moving to another school',
+        toUnknownSchool: 'Moving to an unknown school',
+        toHomeEducated: 'Moving to home education',
+        added: 'New contacts',
+        updated: 'Updated contacts'
+      },
+      notInFile: 'Not in file',
+      notProvided: 'Not provided',
+      newContactDetails: 'New parent contact',
+      unchanged: 'No changes',
+      fields: {
+        name: 'Name',
+        dob: 'Date of birth',
+        gender: 'Gender',
+        address: 'Address',
+        nhsNumber: 'NHS number',
+        yearGroup: 'Year group',
+        registration: 'Registration group'
+      }
+    },
+    review: {
+      childRecords: {
+        title: 'Child records'
+      },
+      schoolMoves: {
+        title: 'School moves'
+      },
+      parentContacts: {
+        title: 'Parent contacts'
+      }
+    },
     new: {
       label: 'Upload records',
       success: 'Records uploaded. Mavis is processing the file.',

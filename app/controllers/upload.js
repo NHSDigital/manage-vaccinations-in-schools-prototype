@@ -65,6 +65,69 @@ export const uploadController = {
   },
 
   /**
+   * List records in a part of an upload’s review screen, with the changes
+   * approving it would make (or, once approved, the changes it made)
+   *
+   * @type {RequestHandler<Record<string, string>>}
+   */
+  listRecords(request, response) {
+    const { __, account, upload } = response.locals
+
+    if (!upload?.isVisibleTo(account)) {
+      return response.redirect('/uploads')
+    }
+
+    const { section } = request.query
+    let { tab } = request.query
+
+    // Child records have a tab for each outcome, school moves a tab for each
+    // type of move, and parent contacts a tab for new and updated contacts.
+    const tabsBySection = {
+      childRecords: {
+        tabs: ['new', 'updated', 'possibleDuplicate', 'changesToReview'],
+        counts: upload.summary.childRecords,
+        labels: 'upload.records.tabs'
+      },
+      schoolMoves: {
+        tabs: upload.moveTypes,
+        counts: upload.summary.schoolMoves,
+        labels: 'upload.records.types'
+      },
+      parentContacts: {
+        tabs: ['added', 'updated'],
+        counts: upload.summary.parentContacts,
+        labels: 'upload.records.types'
+      }
+    }
+
+    if (tabsBySection[section]) {
+      const { tabs, counts, labels } = tabsBySection[section]
+
+      if (!tabs.includes(tab)) {
+        tab = tabs.find((value) => counts[value] > 0) || tabs[0]
+      }
+
+      response.locals.tab = tab
+      response.locals.tabItems = tabs.map((value) => ({
+        text: __(`${labels}.${value}`),
+        href:
+          value !== tab &&
+          `${upload.uri}/records?section=${section}&tab=${value}`,
+        current: value === tab,
+        badge: { text: String(counts[value]) }
+      }))
+    }
+
+    const changes = upload.findSectionChanges(section, tab)
+
+    response.locals.section = section
+    response.locals.results = getResults(changes, request.query, 40)
+    response.locals.pages = getPagination(changes, request.query, 40)
+
+    return response.render('upload/records')
+  },
+
+  /**
    * @type {RequestHandler<Record<string, string>>}
    */
   showGuide(request, response) {
