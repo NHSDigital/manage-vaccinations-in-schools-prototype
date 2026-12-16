@@ -1,0 +1,34 @@
+{% from "report/_navigation.njk" import reportNavigation with context %}
+
+{% extends "_layouts/form.njk" %}
+
+{% set gridColumns = "full" %}
+{% set hideConfirmButton = true %}
+{% set title = __("report.list.title") + " – " + __("report.download.title") %}
+
+{% block form %}
+  {{ super() }}
+
+  {{ reportNavigation({
+    view: "download"
+  }) }}
+
+  <div class="nhsuk-grid-row">
+    <div class="nhsuk-grid-column-two-thirds">
+      {{ radios({
+        fieldset: {
+          legend: {
+            text: __("report.download.type.title"),
+            size: "m"
+          }
+        },
+        items: typeItems,
+        decorate: "download.type"
+      }) }}
+
+      {{ button({
+        text: __("form.continue")
+      }) }}
+    </div>
+  </div>
+{% endblock %}

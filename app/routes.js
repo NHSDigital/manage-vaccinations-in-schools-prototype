@@ -26,7 +26,6 @@ import { clinicRoutes } from './routes/clinic.js'
 import { consentRoutes } from './routes/consent.js'
 import { contactRelationshipRoutes } from './routes/contact-relationship.js'
 import { defaultBatchRoutes } from './routes/default-batch.js'
-import { downloadRoutes } from './routes/download.js'
 import { giveOrRefuseConsentRoutes } from './routes/give-or-refuse-consent.js'
 import { homeRoutes } from './routes/home.js'
 import { moveRoutes } from './routes/move.js'
@@ -77,7 +76,6 @@ router.use('/unmatched-appointments', unmatchedAppointmentRoutes)
 router.use('/book-into-a-clinic', bookIntoClinicRoutes) // public-facing clinic booking journey
 router.use('/clinic-bookings', clinicBookingRoutes) // original explorations of clinic booking data
 router.use('/consents', consentRoutes)
-router.use('/downloads', downloadRoutes)
 router.use('/give-or-refuse-consent', giveOrRefuseConsentRoutes)
 router.use('/moves', moveRoutes)
 router.use('/notices', noticeRoutes)

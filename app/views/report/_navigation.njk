@@ -32,6 +32,11 @@
         text: __("report.local-authorities.label"),
         href: "/reports/local-authorities" if params.view != "local-authorities",
         current: params.view == "local-authorities"
+      },
+      {
+        text: __("report.download.label"),
+        href: "/reports/download" if params.view != "download",
+        current: params.view == "download"
       }
     ]
   }) }}

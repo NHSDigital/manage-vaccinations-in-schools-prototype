@@ -1,6 +1,5 @@
 import {
   ConsentStatus,
-  DownloadStatus,
   InstructionStatus,
   PatientClinicStatus,
   PatientSchoolStatus,
@@ -26,11 +25,6 @@ const CONSENT_STATUS_COLOURS = {
   [ConsentStatus.Declined]: 'yellow',
   [ConsentStatus.Refused]: 'red',
   [ConsentStatus.FinalRefusal]: 'red'
-}
-
-const DOWNLOAD_STATUS_COLOURS = {
-  [DownloadStatus.Processing]: 'grey',
-  [DownloadStatus.Ready]: 'green'
 }
 
 const PATIENT_CLINIC_STATUS_COLOURS = {
@@ -154,16 +148,6 @@ export function getPatientSchoolStatusProperties(status) {
  */
 export function getConsentStatusProperties(status) {
   return { colour: CONSENT_STATUS_COLOURS[status], text: status }
-}
-
-/**
- * Get download status properties
- *
- * @param {DownloadStatus} status - Download status
- * @returns {object} Status properties
- */
-export function getDownloadStatusProperties(status) {
-  return { colour: DOWNLOAD_STATUS_COLOURS[status], text: status }
 }
 
 /**
