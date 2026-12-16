@@ -1590,23 +1590,6 @@ export const en = {
     }
   },
   download: {
-    label: 'Downloads',
-    list: {
-      label: 'Downloads',
-      title: 'Downloads',
-      results: 'All downloads',
-      description: 'See the status of downloads you’ve requested'
-    },
-    search: {
-      label: 'Find download'
-    },
-    results:
-      '{count, plural, =0 {No downloads matching your search criteria were found} one {Showing <b>{from}</b> to <b>{to}</b> of <b>{count}</b> download} other {Showing <b>{from}</b> to <b>{to}</b> of <b>{count}</b> downloads}}',
-    new: {
-      label: 'Download data',
-      message:
-        'It may take some time to prepare the records. You’ll be able to download them soon.'
-    },
     create: {
       title: 'Download %s',
       confirm: 'Download %s',
@@ -1620,12 +1603,6 @@ export const en = {
           'Download a record of all children in this session as an XLSX file.\n\nYou can include extra columns to record vaccinations offline. You can then upload a completed spreadsheet as Vaccination records in the Uploads area.'
       }
     },
-    createdAt: {
-      label: 'Requested at'
-    },
-    createdBy: {
-      label: 'Requested by'
-    },
     startAt: {
       label: 'From',
       title: 'Get data from',
@@ -1635,9 +1612,6 @@ export const en = {
       label: 'Until',
       title: 'Get data until',
       hint: 'For example, 27 3 2017'
-    },
-    startEndAt: {
-      label: 'Date range'
     },
     format: {
       title: 'File format',
@@ -1651,30 +1625,9 @@ export const en = {
       label: 'Programme',
       title: 'Which programme do you want data for?'
     },
-    clinic: {
-      label: 'Clinic'
-    },
-    school: {
-      label: 'School'
-    },
-    status: {
-      label: 'Status'
-    },
     teams: {
       title: 'Select providers',
       label: 'Providers'
-    },
-    type: {
-      title: 'What data do you want to download?',
-      label: 'Type',
-      hint: {
-        [DownloadType.Cohort]:
-          'Total figures for all children in your cohort. Includes vaccinations given by any provider.',
-        [DownloadType.Moves]:
-          'A record of school moves. Only includes school moves that have been reviewed and confirmed.',
-        [DownloadType.Report]:
-          'Full vaccination details for individual children. Only includes vaccinations given by your team.'
-      }
     },
     canRecordOffline: {
       label: 'Record offline?',
@@ -2790,6 +2743,20 @@ export const en = {
     'local-authorities': {
       label: 'Local authorities',
       title: 'Local authorities'
+    },
+    download: {
+      label: 'Download data',
+      title: 'Download data',
+      type: {
+        title: 'What data do you want to download?',
+        label: 'Type',
+        hint: {
+          [DownloadType.Cohort]:
+            'Total figures for all children in your cohort. Includes vaccinations given by any provider.',
+          [DownloadType.Report]:
+            'Full vaccination details for individual children. Only includes vaccinations given by your team.'
+        }
+      }
     },
     'consent-terms': {
       label: 'Explanation of terms used in this report',

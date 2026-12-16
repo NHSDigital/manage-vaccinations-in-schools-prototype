@@ -152,7 +152,6 @@ export class User extends BaseModel {
           'review',
           'report',
           'upload',
-          'download',
           'vaccine',
           'team'
         ]

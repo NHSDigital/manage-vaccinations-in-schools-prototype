@@ -15,7 +15,6 @@ export const navigation = (request, response, next) => {
     ['review', '/reviews'],
     ['report', '/reports'],
     ['upload', '/uploads'],
-    ['download', '/downloads'],
     ['vaccine', '/vaccines'],
     ['team', account.team.uri]
   ])

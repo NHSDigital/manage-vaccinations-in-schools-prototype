@@ -35,7 +35,6 @@ const data = {
   clinics,
   contactRelationships,
   defaultBatches: {},
-  downloads: {},
   moves,
   notices,
   patients,

@@ -1,231 +1,84 @@
-import wizard from '@x-govuk/govuk-prototype-wizard'
-
-import { AcademicYear, DownloadFormat, DownloadType } from '../enums.js'
+import { AcademicYear, DownloadType } from '../enums.js'
 import { Download, Programme, Team } from '../models.js'
-import { getDateValueDifference } from '../utils/date.js'
-import { getResults, getPagination } from '../utils/pagination.js'
-import { saveAndRedirect } from '../utils/redirect.js'
-import { getFilterParams } from '../utils/url.js'
+
+/**
+ * Download types, keyed by URL slug
+ *
+ * @type {{ [slug: string]: DownloadType }}
+ */
+const downloadTypes = {
+  cohort: DownloadType.Cohort,
+  moves: DownloadType.Moves,
+  report: DownloadType.Report,
+  session: DownloadType.Session
+}
 
 export const downloadController = {
   /**
-   * @type {RequestParamHandler}
-   */
-  read(request, response, next, download_id) {
-    response.locals.download = Download.findOne(
-      download_id,
-      request.session.data
-    )
-
-    next()
-  },
-
-  /**
-   * @type {RequestHandler<Record<string, string>>}
-   */
-  readAll(request, response, next) {
-    response.locals.downloads = Download.findAll(request.session.data)
-
-    return next()
-  },
-
-  /**
-   * @type {RequestHandler<Record<string, string>>}
-   */
-  list(request, response) {
-    const { type } = request.query
-    const { data } = request.session
-    const { downloads } = response.locals
-
-    let results = downloads
-
-    // Filter by type
-    if (type && type !== 'none') {
-      results = results.filter((download) => download.type === type)
-    }
-
-    // Sort
-    results = results.sort((a, b) =>
-      getDateValueDifference(b.createdAt, a.createdAt)
-    )
-
-    // Results
-    response.locals.results = getResults(results, request.query, 40)
-    response.locals.pages = getPagination(results, request.query, 40)
-
-    // Clean up session data
-    delete data.type
-
-    return response.render(`download/list`)
-  },
-
-  /**
-   * @type {RequestHandler<Record<string, string>>}
-   */
-  filterList(request, response) {
-    const params = getFilterParams(request, ['type'])
-
-    return saveAndRedirect(request, response, `/downloads?${params}`)
-  },
-
-  /**
-   * @param {string} [type] - Form type
+   * @param {string} [type] - Download type slug (else taken from URL)
    * @returns {RequestHandler<Record<string, string>>} Request handler
    */
-  new(type) {
-    return (request, response) => {
+  readForm(type) {
+    return (request, response, next) => {
       const { school_id, session_id } = request.params
-      const { data } = request.session
-      const { account } = response.locals
+      const { data, referrer } = request.session
+      const { __ } = response.locals
+      const slug = type || request.params.type
 
-      const download = Download.create(
-        { createdBy_uid: account.uid },
-        data.wizard
+      response.locals.formView = slug
+      response.locals.download = new Download(
+        { type: downloadTypes[slug], school_id, session_id },
+        data
       )
 
-      switch (type) {
-        case DownloadType.Moves:
-          download.type = type
-          saveAndRedirect(request, response, `${download.uri}/new/moves`)
-          break
-        case DownloadType.Session:
-          download.type = type
-          download.format = DownloadFormat.XLSX
-          download.school_id = school_id
-          download.session_id = session_id
-          saveAndRedirect(request, response, `${download.uri}/new/session`)
-          break
-        default:
-          saveAndRedirect(request, response, `${download.uri}/new/type`)
-      }
-    }
-  },
+      // Report downloads go back to type selection; others go back to referrer
+      response.locals.paths = { back: type ? referrer : '/reports/download' }
 
-  /**
-   * @type {RequestHandler<Record<string, string>>}
-   */
-  update(request, response) {
-    const { download_id } = request.params
-    const { data } = request.session
-    const { __ } = response.locals
+      const academicYearKeys = Object.keys(AcademicYear)
+      const mostRecentYear = academicYearKeys[academicYearKeys.length - 1]
 
-    const download = Download.create(data.wizard.downloads[download_id], data)
+      response.locals.academicYearItems = Object.entries(AcademicYear).map(
+        ([value, text]) => ({
+          text,
+          value,
+          checked: value === mostRecentYear
+        })
+      )
 
-    // Clean up session data
-    delete data.download
-    delete data.wizard
+      response.locals.programmeTypeItems = Programme.findAll(data)
+        ?.filter((programme) => !programme.isHidden)
+        .map((programme) => ({
+          text: programme.name,
+          value: programme.type
+        }))
 
-    request.flash('message', __(`download.new.message`, { download }))
-
-    return saveAndRedirect(request, response, '/downloads')
-  },
-
-  /**
-   * @type {RequestHandler<Record<string, string>>}
-   */
-  readForm(request, response, next) {
-    const { download_id } = request.params
-    const { data, referrer } = request.session
-    const { __ } = response.locals
-
-    // Setup wizard if not already setup
-    let download = Download.findOne(download_id, data.wizard)
-    if (!download) {
-      download = Download.create(response.locals.download, data.wizard)
-    }
-
-    const journey = {
-      [`/`]: {},
-      [`/${download_id}/new/type`]: {
-        [`/${download_id}/new/cohort`]: {
-          data: 'download.type',
-          value: DownloadType.Cohort
+      response.locals.recordOfflineItems = [
+        {
+          text: __('download.canRecordOffline.yes.label'),
+          value: true
         },
-        [`/${download_id}/new/report`]: {
-          data: 'download.type',
-          value: DownloadType.Report
-        },
-        [`/${download_id}/new/moves`]: {
-          data: 'download.type',
-          value: DownloadType.Moves
+        {
+          text: __('download.canRecordOffline.no.label'),
+          value: false
         }
-      }
-    }
+      ]
 
-    download = new Download(download, data)
-    response.locals.download = download
-
-    const academicYearKeys = Object.keys(AcademicYear)
-    const mostRecentYear = academicYearKeys[academicYearKeys.length - 1]
-
-    response.locals.academicYearItems = Object.entries(AcademicYear).map(
-      ([value, text]) => ({
-        text,
-        value,
-        checked: value === mostRecentYear
-      })
-    )
-
-    response.locals.programmeTypeItems = Programme.findAll(data)
-      ?.filter((programme) => !programme.isHidden)
-      .map((programme) => ({
-        text: programme.name,
-        value: programme.type
+      response.locals.teamItems = Team.findAll(data)?.map((team) => ({
+        text: team.name,
+        value: team.id
       }))
 
-    response.locals.recordOfflineItems = [
-      {
-        text: __('download.canRecordOffline.yes.label'),
-        value: true
-      },
-      {
-        text: __('download.canRecordOffline.no.label'),
-        value: false
-      }
-    ]
-
-    response.locals.teamItems = Team.findAll(data)?.map((team) => ({
-      text: team.name,
-      value: team.id
-    }))
-
-    response.locals.typeItems = Object.values(DownloadType)
-      ?.filter((type) => type !== DownloadType.Session)
-      .sort((a, b) => a.localeCompare(b))
-      .map((type) => ({
-        text: type,
-        value: type,
-        hint: __(`download.type.hint.${type}`)
-      }))
-
-    response.locals.paths = {
-      ...wizard(journey, request),
-      ...(referrer && { back: referrer })
+      return next()
     }
-
-    return next()
   },
 
   /**
    * @type {RequestHandler<Record<string, string>>}
    */
   showForm(request, response) {
-    const { view } = request.params
+    const { formView } = response.locals
 
-    return response.render(`download/form/${view}`)
-  },
-
-  /**
-   * @type {RequestHandler<Record<string, string>>}
-   */
-  updateForm(request, response, next) {
-    const { download_id } = request.params
-    const { data } = request.session
-    const { paths } = response.locals
-
-    Download.update(download_id, request.body.download, data.wizard)
-
-    return paths.next ? saveAndRedirect(request, response, paths.next) : next()
+    return response.render(`download/form/${formView}`)
   },
 
   /**
@@ -233,10 +86,18 @@ export const downloadController = {
    */
   download(request, response) {
     const { data } = request.session
-    const { download } = response.locals
+    const { type, school_id, session_id } = response.locals.download
+
+    const download = new Download(
+      { ...request.body.download, type, school_id, session_id },
+      data
+    )
 
     // Generate and return file
-    const { buffer, fileName, mimetype } = download.createFile(data)
+    const { buffer, fileName, mimetype } = download.createFile()
+
+    // Clean up session data
+    delete data.download
 
     response.header('Content-Type', mimetype)
     response.header('Content-disposition', `attachment; filename=${fileName}`)
@@ -246,5 +107,5 @@ export const downloadController = {
 }
 
 /**
- * @import { RequestHandler, RequestParamHandler } from 'express'
+ * @import { RequestHandler } from 'express'
  */

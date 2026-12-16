@@ -250,15 +250,6 @@ export const DownloadVariable = {
  * @readonly
  * @enum {string}
  */
-export const DownloadStatus = {
-  Processing: 'Processing',
-  Ready: 'Ready'
-}
-
-/**
- * @readonly
- * @enum {string}
- */
 export const DownloadType = {
   Cohort: 'Aggregate vaccination and consent data',
   Moves: 'School moves',

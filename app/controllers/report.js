@@ -1,3 +1,4 @@
+import { DownloadType } from '../enums.js'
 import { Programme, Vaccination } from '../models.js'
 import { getCurrentAcademicYear } from '../utils/date.js'
 import { saveAndRedirect } from '../utils/redirect.js'
@@ -100,6 +101,33 @@ export const reportController = {
    */
   list(request, response) {
     return saveAndRedirect(request, response, '/reports/vaccinations')
+  },
+
+  /**
+   * @type {RequestHandler<Record<string, string>>}
+   */
+  showDownload(request, response) {
+    const { __ } = response.locals
+
+    response.locals.typeItems = [
+      { text: DownloadType.Cohort, value: 'cohort' },
+      { text: DownloadType.Report, value: 'report' }
+    ].map((item) => ({
+      ...item,
+      hint: __(`report.download.type.hint.${item.text}`)
+    }))
+
+    return response.render('report/download')
+  },
+
+  /**
+   * @type {RequestHandler<Record<string, string>>}
+   */
+  updateDownload(request, response) {
+    const type = request.body.download?.type
+    const next = type ? `/reports/download/${type}` : '/reports/download'
+
+    return saveAndRedirect(request, response, next)
   },
 
   /**
