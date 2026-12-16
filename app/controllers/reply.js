@@ -271,9 +271,6 @@ export const replyController = {
         !respondentContactRelationship?.hasPhoneNumber &&
         !data.reply?.contactRelationship?.tel
 
-      const usedGillick =
-        reply?.hasSelfConsent && patientProgramme.usesParentalConsent
-
       const journey = {
         [`/`]: {},
         [`/${reply_uuid}/${type}/respondent`]: {},
@@ -289,7 +286,7 @@ export const replyController = {
           [`/${reply_uuid}/${type}/programme`]: {}
         }),
         [`/${reply_uuid}/${type}/decision`]: {
-          [`/${reply_uuid}/${type}/${usedGillick ? 'can-notify' : 'health-answers'}`]:
+          [`/${reply_uuid}/${type}/${reply?.hasSelfConsent ? 'can-notify' : 'health-answers'}`]:
             {
               data: 'reply.decision',
               value: ReplyDecision.Given
