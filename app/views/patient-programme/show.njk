@@ -45,56 +45,60 @@
     }) }}
   {% endif %}
 
-  {% call card({
-    heading: {
-      text: __mf("patientProgramme.vaccinationsGiven.count", {
-        count: patientProgramme.vaccinationsGiven.length
-      }),
-      level: 3
-    }
-  }) %}
-    {{ patientProgramme.formatted.statusWithNotes | nhsukMarkdown }}
+  {% if patientProgramme.scheduleSummary %}
+    {% include "patient-programme/_dose-schedule.njk" %}
+  {% else %}
+    {% call card({
+      heading: {
+        text: __mf("patientProgramme.vaccinationsGiven.count", {
+          count: patientProgramme.vaccinationsGiven.length
+        }),
+        level: 3
+      }
+    }) %}
+      {{ patientProgramme.formatted.statusWithNotes | nhsukMarkdown }}
 
-    {{ (__("patient.isClinicallyAtRiskForFlu.status", { patient: patient }) | nhsukMarkdown) if patientProgramme.programme.type == ProgrammeType.Flu and patient.isClinicallyAtRiskForFlu }}
+      {{ (__("patient.isClinicallyAtRiskForFlu.status", { patient: patient }) | nhsukMarkdown) if patientProgramme.programme.type == ProgrammeType.Flu and patient.isClinicallyAtRiskForFlu }}
 
-    {% if patientProgramme.vaccinationsGiven.length %}
-      {% set vaccinationRows = [] %}
-      {% for vaccination in patientProgramme.vaccinationsGiven %}
-        {% set vaccinationRows = vaccinationRows | push([
-          {
-            html: vaccination.link.administeredAt
-          },
-          {
-            text: patient.dob | age(at=vaccination.administeredAt)
-          },
-          {
-            html: vaccination.formatted.programmeWithSequence
-          },
-          {
-            text: vaccination.source
-          }
-        ]) %}
-      {% endfor %}
+      {% if patientProgramme.vaccinationsGiven.length %}
+        {% set vaccinationRows = [] %}
+        {% for vaccination in patientProgramme.vaccinationsGiven %}
+          {% set vaccinationRows = vaccinationRows | push([
+            {
+              html: vaccination.link.administeredAt
+            },
+            {
+              text: patient.dob | age(at=vaccination.administeredAt)
+            },
+            {
+              html: vaccination.formatted.programmeWithSequence
+            },
+            {
+              text: vaccination.formatted.source
+            }
+          ]) %}
+        {% endfor %}
 
-      {{ table({
-        id: "vaccinations",
-        responsive: true,
-        head: [
-          { text: __("vaccination.administeredAt.label") },
-          { text: __("vaccination.age.label") },
-          { text: __("vaccination.programme.label") },
-          { text: __("vaccination.source.label") }
-        ],
-        rows: vaccinationRows
-      }) }}
-    {% endif %}
+        {{ table({
+          id: "vaccinations",
+          responsive: true,
+          head: [
+            { text: __("vaccination.administeredAt.label") },
+            { text: __("vaccination.age.label") },
+            { text: __("vaccination.programme.label") },
+            { text: __("vaccination.source.label") }
+          ],
+          rows: vaccinationRows
+        }) }}
+      {% endif %}
 
-    {{ actionLink({
-      classes: "nhsuk-u-margin-0",
-      text: __("vaccination.new.alreadyVaccinated.title"),
-      href: patientProgramme.uri + "/new/previous-vaccination"
-    }) if patientProgramme.canRecordVaccination  }}
-  {% endcall %}
+      {{ actionLink({
+        classes: "nhsuk-u-margin-0",
+        text: __("vaccination.new.alreadyVaccinated.title"),
+        href: patientProgramme.uri + "/new/previous-vaccination"
+      }) if patientProgramme.canRecordVaccination  }}
+    {% endcall %}
+  {% endif %}
 
   {% if patientProgramme.tetanusVaccinations %}
     {% call card({
@@ -148,22 +152,40 @@
   }) %}
     {% if patientProgramme.patientSessions.length %}
       {% set patientSessionRows = [] %}
-      {% for patientSession in patientProgramme.patientSessions %}
-        {% set patientSessionRows = patientSessionRows | push([
-          {
-            html: link({
-              text: patientSession.session.location.name,
-              href: patientSession.uri
-            })
-          },
-          {
-            html: patientSession.session.formatted.date if patientSession.session.date else patientSession.session.status
-          },
-          {
-            html: patientSession.formatted.outcome or "No outcome"
-          }
-        ]) %}
-      {% endfor %}
+      {% if patient.sessionsCardRows %}
+        {# Scaffolding: faked session outcome rows for case 8, seeded
+           on the patient; the prototype does not derive session outcomes #}
+        {% for row in patient.sessionsCardRows %}
+          {% set patientSessionRows = patientSessionRows | push([
+            {
+              text: row.location
+            },
+            {
+              text: row.date
+            },
+            {
+              html: ('<strong class="nhsuk-tag nhsuk-tag--' + row.colour + '">' + row.outcome + '</strong>') if row.colour else row.outcome
+            }
+          ]) %}
+        {% endfor %}
+      {% else %}
+        {% for patientSession in patientProgramme.patientSessions %}
+          {% set patientSessionRows = patientSessionRows | push([
+            {
+              html: link({
+                text: patientSession.session.location.name,
+                href: patientSession.uri
+              })
+            },
+            {
+              html: patientSession.session.formatted.date if patientSession.session.date else patientSession.session.status
+            },
+            {
+              html: patientSession.formatted.outcome or "No outcome"
+            }
+          ]) %}
+        {% endfor %}
+      {% endif %}
 
       {{ table({
         id: "patient-sessions",

@@ -2282,6 +2282,27 @@ export const en = {
       count:
         '{count, plural, =0 {No vaccination record} one {Vaccination record} other {# vaccination records}}'
     },
+    vaccinationRecord: {
+      label: 'Vaccination record',
+      dosesComplete: '{complete} of {needed} doses complete',
+      dose: {
+        label: 'Dose',
+        number: 'Dose {sequence}'
+      },
+      outOfSchedule: {
+        label: 'Out of schedule'
+      },
+      eligibleFrom: 'Eligible from {date}',
+      // Design variants of the already had gap (prototype only)
+      designVariant: {
+        unknown: 'Unknown',
+        source: 'Parent or guardian report',
+        alreadyHad:
+          '{name} was reported as vaccinated by a parent. We do not have a record of any doses.',
+        alreadyHadPartial:
+          '{name} was reported as vaccinated by a parent. We do not have a record of all doses.'
+      }
+    },
     consent: {
       label: 'Consent status'
     },

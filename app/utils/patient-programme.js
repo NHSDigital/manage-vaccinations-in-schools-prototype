@@ -893,6 +893,12 @@ export function getPatientStatus(patientProgramme) {
     return PatientStatus.Vaccinated
   }
 
+  // MMR: an already had the vaccine record marks the child vaccinated
+  // whatever the dose count, as already_had does in Mavis (a known gap)
+  if (patientProgramme.alreadyHadVaccination) {
+    return PatientStatus.Vaccinated
+  }
+
   // Is no longer eligible for this programme
   if (patientProgramme.isNoLongerEligible) {
     return PatientStatus.Ineligible
@@ -903,7 +909,12 @@ export function getPatientStatus(patientProgramme) {
     switch (patientProgramme.outcome) {
       case VaccinationOutcome.Vaccinated:
       case VaccinationOutcome.AlreadyVaccinated:
-        return PatientStatus.Vaccinated
+        // Scheduled programmes (MMR) count valid doses only, so a given dose
+        // while doses remain falls through to screening and consent
+        if (!patientProgramme.scheduleSummary) {
+          return PatientStatus.Vaccinated
+        }
+        break
 
       case VaccinationOutcome.Absent:
       case VaccinationOutcome.Refused:

@@ -1,0 +1,1099 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MMR catch-up — test scenarios",
+  "description": "Eight patient cases, plus three design variants of case 7, used to test schedule-aware classification of MMR vaccination records. Each case lists the inputs (date of birth and full vaccination history) and the expected classifier output.",
+  "dateRule": "All dates are relative, so the scenarios hold in any academic year. A date of birth is a birthday and a year group in the current academic year. A vaccination is an age at vaccination (months and days after date of birth). Eligible from is date of birth plus months, or a dose plus days. The seed writes the cohort for 2025/26 and shifts it by whole years to the current academic year, so no age changes.",
+  "scheduleRules": {
+    "programme": "MMR",
+    "minAgeMonths": {
+      "dose1": 12,
+      "dose2": 15
+    },
+    "minIntervalDaysBetweenValidDoses": 28,
+    "maxSequence": 2,
+    "outOfScheduleReasons": [
+      {
+        "key": "BeforeAge12Months",
+        "label": "Given before age 12 months",
+        "trigger": "Given dose with administeredAt < dob + 12 months and Dose 1 slot still open"
+      },
+      {
+        "key": "BeforeAge15Months",
+        "label": "Given before age 15 months",
+        "trigger": "Given dose with administeredAt < dob + 15 months and Dose 2 slot still open"
+      },
+      {
+        "key": "LessThan28DaysAfterPrevious",
+        "label": "Given less than 28 days after previous dose",
+        "trigger": "Given dose with administeredAt - lastValidGiven.administeredAt < 28 days"
+      },
+      {
+        "key": "ExtraDose",
+        "label": "Additional dose",
+        "trigger": "Given dose arriving when both schedule slots are already filled"
+      }
+    ],
+    "classificationOrder": "chronological by administeredAt ascending",
+    "countedOutcomes": ["Vaccinated"],
+    "countedOutcomesNote": "Only Vaccinated records are classified. Every other outcome, including Partially vaccinated and Already had the vaccine, never counts as a dose. These records appear in the activity log instead, except Already had the vaccine, which has no entry (see case 7). An Already had the vaccine record sets the status for MMR (see case 7).",
+    "statusRule": "Fully vaccinated only when no doses remain. While doses remain, a given dose does not set the status; it falls through to triage and consent as for any other programme (Due vaccination, Needs triage, Has a refusal, Needs consent). Exception (known gap, case 7): an Already had the vaccine record sets Fully vaccinated for MMR whatever the dose count, as already_had does in Mavis. The prototype uses the same outcome when a previous vaccination is recorded, so recording one previous MMR vaccination also sets Fully vaccinated; in Mavis that flow records an administered dose that counts toward the schedule.",
+    "eligibleFromLogic": "nextSlot = validDoses.length + 1; if nextSlot > 2 then null; else max(dob + minAgeMonths[nextSlot], lastValidGiven.administeredAt + 28 days) — second term only applied when a previous valid dose exists"
+  },
+  "vaccines": {
+    "13968211000001108": {
+      "brand": "M-M-RvaxPro",
+      "type": "MMR",
+      "manufacturer": "Merck Sharp & Dohme (UK) Ltd"
+    },
+    "34925111000001104": {
+      "brand": "Priorix",
+      "type": "MMR",
+      "manufacturer": "GlaxoSmithKline UK Ltd"
+    },
+    "45480711000001107": {
+      "brand": "ProQuad",
+      "type": "MMRV",
+      "manufacturer": "Merck Sharp & Dohme (UK) Ltd",
+      "note": "MMRV product, recorded against the MMR programme"
+    },
+    "39779611000001104": {
+      "brand": "MenQuadfi",
+      "type": "MenACWY",
+      "manufacturer": "Sanofi"
+    },
+    "7374311000001101": {
+      "brand": "Revaxis",
+      "type": "Td/IPV",
+      "manufacturer": "Sanofi"
+    }
+  },
+  "cases": [
+    {
+      "id": "case-1-alice",
+      "summary": "Two valid doses; Dose 2 was recorded with an MMRV product (miscoded), but the classifier still counts it because the programme is MMR.",
+      "patient": {
+        "firstName": "Alice",
+        "lastName": "Adams",
+        "nhsn": "9990000011",
+        "prototypeUuid": "mmr00001-0000-4000-8000-000000000001",
+        "dob": {
+          "birthday": "12 January",
+          "yearGroup": 9
+        }
+      },
+      "vaccinations": [
+        {
+          "index": 0,
+          "administeredAt": {
+            "after": "dob",
+            "months": 12,
+            "days": 14
+          },
+          "vaccineSnomed": "13968211000001108",
+          "vaccineBrand": "M-M-RvaxPro",
+          "programmeId": "mmr",
+          "outcome": "Vaccinated",
+          "source": "SystmOne (used by GPs and NHS trusts)"
+        },
+        {
+          "index": 1,
+          "administeredAt": {
+            "after": "dob",
+            "months": 40,
+            "days": 10
+          },
+          "vaccineSnomed": "45480711000001107",
+          "vaccineBrand": "ProQuad",
+          "programmeId": "mmr",
+          "outcome": "Vaccinated",
+          "source": "SystmOne (used by GPs and NHS trusts)"
+        }
+      ],
+      "expected": {
+        "classifications": [
+          {
+            "index": 0,
+            "status": "valid",
+            "slot": 1
+          },
+          {
+            "index": 1,
+            "status": "valid",
+            "slot": 2
+          }
+        ],
+        "programmeStatus": "Fully vaccinated",
+        "programmeStatusExplanation": "2 valid doses, so 0 doses remaining",
+        "eligibleFrom": null,
+        "dosesRemaining": 0,
+        "eligibleFromExplanation": "Both doses valid, so the schedule is complete"
+      }
+    },
+    {
+      "id": "case-2-bilal",
+      "summary": "One valid Dose 1, two missed pre-school GP appointments, then refused at the Y9 Doubles + MMR catch-up while parents waited on consultant advice. Still needs Dose 2.",
+      "patient": {
+        "firstName": "Bilal",
+        "lastName": "Begum",
+        "nhsn": "9990000029",
+        "prototypeUuid": "mmr00002-0000-4000-8000-000000000002",
+        "dob": {
+          "birthday": "3 March",
+          "yearGroup": 10
+        }
+      },
+      "vaccinations": [
+        {
+          "index": 0,
+          "administeredAt": {
+            "after": "dob",
+            "months": 12,
+            "days": 14
+          },
+          "vaccineSnomed": "13968211000001108",
+          "vaccineBrand": "M-M-RvaxPro",
+          "programmeId": "mmr",
+          "outcome": "Vaccinated",
+          "source": "EMIS (GP system)"
+        },
+        {
+          "index": 1,
+          "administeredAt": {
+            "after": "dob",
+            "months": 50,
+            "days": 0
+          },
+          "vaccineSnomed": "13968211000001108",
+          "vaccineBrand": "M-M-RvaxPro",
+          "programmeId": "mmr",
+          "outcome": "Absent",
+          "source": "CHIS"
+        },
+        {
+          "index": 2,
+          "administeredAt": {
+            "after": "dob",
+            "months": 57,
+            "days": 0
+          },
+          "vaccineSnomed": "13968211000001108",
+          "vaccineBrand": "M-M-RvaxPro",
+          "programmeId": "mmr",
+          "outcome": "Absent",
+          "source": "CHIS"
+        },
+        {
+          "index": 3,
+          "administeredAt": {
+            "after": "dob",
+            "months": 171,
+            "days": 9
+          },
+          "vaccineSnomed": "13968211000001108",
+          "vaccineBrand": "M-M-RvaxPro",
+          "programmeId": "mmr",
+          "outcome": "Consent refused",
+          "source": "Recorded in Mavis",
+          "note": "Parents asked their paediatric oncology consultant for advice given Bilal's treatment history before consenting. They had not heard back by the day of the session, so refused consent for now. To be revisited once consultant input is received."
+        }
+      ],
+      "additionalVaccinations": [
+        {
+          "administeredAt": {
+            "after": "dob",
+            "months": 156,
+            "days": 10
+          },
+          "yearGroup": 8,
+          "vaccineSnomed": "33493111000001108",
+          "vaccineBrand": "Gardasil 9",
+          "programmeId": "hpv",
+          "outcome": "Consent refused",
+          "source": "Recorded in Mavis",
+          "note": "Parents unsure whether the HPV vaccine was suitable for Bilal given his oncology history. Asked for more time to discuss with the consultant before consenting; consent not provided in time, so refused for this session."
+        },
+        {
+          "administeredAt": {
+            "after": "dob",
+            "months": 171,
+            "days": 9
+          },
+          "vaccineSnomed": "39779611000001104",
+          "vaccineBrand": "MenQuadfi",
+          "programmeId": "menacwy",
+          "outcome": "Consent refused",
+          "source": "Recorded in Mavis",
+          "note": "Parents asked their paediatric oncology consultant for advice given Bilal's treatment history before consenting. They had not heard back by the day of the session, so refused consent for now. To be revisited once consultant input is received."
+        },
+        {
+          "administeredAt": {
+            "after": "dob",
+            "months": 171,
+            "days": 9
+          },
+          "vaccineSnomed": "7374311000001101",
+          "vaccineBrand": "Revaxis",
+          "programmeId": "td-ipv",
+          "outcome": "Consent refused",
+          "source": "Recorded in Mavis",
+          "note": "Parents asked their paediatric oncology consultant for advice given Bilal's treatment history before consenting. They had not heard back by the day of the session, so refused consent for now. To be revisited once consultant input is received."
+        }
+      ],
+      "expected": {
+        "classifications": [
+          {
+            "index": 0,
+            "status": "valid",
+            "slot": 1
+          },
+          {
+            "index": 1,
+            "status": "not-counted",
+            "reason": "outcome is not 'Vaccinated'"
+          },
+          {
+            "index": 2,
+            "status": "not-counted",
+            "reason": "outcome is not 'Vaccinated'"
+          },
+          {
+            "index": 3,
+            "status": "not-counted",
+            "reason": "outcome is not 'Vaccinated'"
+          }
+        ],
+        "programmeStatus": "Needs triage",
+        "programmeStatusExplanation": "1 dose remaining; consent given for the catch-up session with a Yes health answer (immune system)",
+        "eligibleFrom": {
+          "after": "dob",
+          "months": 15
+        },
+        "eligibleFromExplanation": "Date of birth + 15 months is later than dose 1 + 28 days, so the age rule applies; long past, so eligible now",
+        "dosesRemaining": 1,
+        "activityLog": {
+          "note": "Records 2 to 4 each have an entry dated on the record",
+          "entries": [
+            {
+              "record": 2,
+              "heading": "Unable to vaccinate: child absent"
+            },
+            {
+              "record": 3,
+              "heading": "Unable to vaccinate: child absent"
+            },
+            {
+              "record": 4,
+              "heading": "Unable to vaccinate: consent refused",
+              "note": "Shown with the record note"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "case-3-chiamaka",
+      "summary": "First dose given at 11 months (before the 12-month minimum) is out of schedule. The next given dose at 50 months becomes Dose 1.",
+      "patient": {
+        "firstName": "Chiamaka",
+        "lastName": "Chen",
+        "nhsn": "9990000037",
+        "prototypeUuid": "mmr00003-0000-4000-8000-000000000003",
+        "dob": {
+          "birthday": "28 November",
+          "yearGroup": 9
+        }
+      },
+      "vaccinations": [
+        {
+          "index": 0,
+          "administeredAt": {
+            "after": "dob",
+            "months": 11,
+            "days": 0
+          },
+          "vaccineSnomed": "13968211000001108",
+          "vaccineBrand": "M-M-RvaxPro",
+          "programmeId": "mmr",
+          "outcome": "Vaccinated",
+          "source": "SystmOne (used by GPs and NHS trusts)"
+        },
+        {
+          "index": 1,
+          "administeredAt": {
+            "after": "dob",
+            "months": 50,
+            "days": 0
+          },
+          "vaccineSnomed": "13968211000001108",
+          "vaccineBrand": "M-M-RvaxPro",
+          "programmeId": "mmr",
+          "outcome": "Vaccinated",
+          "source": "Recorded in Mavis"
+        }
+      ],
+      "expected": {
+        "classifications": [
+          {
+            "index": 0,
+            "status": "out-of-schedule",
+            "reason": "BeforeAge12Months"
+          },
+          {
+            "index": 1,
+            "status": "valid",
+            "slot": 1
+          }
+        ],
+        "programmeStatus": "Due vaccination",
+        "programmeStatusExplanation": "1 dose remaining; consent given for the catch-up session, no Yes health answers",
+        "eligibleFrom": {
+          "after": "dose",
+          "index": 1,
+          "days": 28
+        },
+        "eligibleFromExplanation": "max(date of birth + 15 months, dose 1 + 28 days): the interval rule wins",
+        "dosesRemaining": 1
+      }
+    },
+    {
+      "id": "case-4-dmitri",
+      "summary": "First dose given one day before the 1st birthday (11m 29d) — out of schedule by one day. The second given dose at 48m was logged as Dose 2 by the original clinician but the classifier promotes it to Dose 1, so the patient appears to still need a Dose 2. Parent has refused MMR for the catch-up session citing 'Already had both doses of the MMR vaccine'.",
+      "patient": {
+        "firstName": "Dmitri",
+        "lastName": "Dixit",
+        "nhsn": "9990000045",
+        "prototypeUuid": "mmr00004-0000-4000-8000-000000000004",
+        "dob": {
+          "birthday": "5 July",
+          "yearGroup": 9
+        }
+      },
+      "vaccinations": [
+        {
+          "index": 0,
+          "administeredAt": {
+            "after": "dob",
+            "months": 11,
+            "days": 29
+          },
+          "vaccineSnomed": "13968211000001108",
+          "vaccineBrand": "M-M-RvaxPro",
+          "programmeId": "mmr",
+          "outcome": "Vaccinated",
+          "source": "EMIS (GP system)"
+        },
+        {
+          "index": 1,
+          "administeredAt": {
+            "after": "dob",
+            "months": 48,
+            "days": 14
+          },
+          "vaccineSnomed": "13968211000001108",
+          "vaccineBrand": "M-M-RvaxPro",
+          "programmeId": "mmr",
+          "outcome": "Vaccinated",
+          "source": "EMIS (GP system)"
+        }
+      ],
+      "consent": {
+        "decision": "Refused",
+        "refusalReason": "Already had both doses of the MMR vaccine",
+        "storedAs": "Mavis records this reply as decision Already vaccinated, with no refusal reason. Consent status is Consent refused.",
+        "conflict": "The parent reports 2 doses; the record holds 1 valid dose."
+      },
+      "expected": {
+        "classifications": [
+          {
+            "index": 0,
+            "status": "out-of-schedule",
+            "reason": "BeforeAge12Months"
+          },
+          {
+            "index": 1,
+            "status": "valid",
+            "slot": 1
+          }
+        ],
+        "programmeStatus": "Has a refusal",
+        "programmeStatusExplanation": "1 dose remaining; parent refused MMR for the catch-up session (Already had both doses of the MMR vaccine)",
+        "eligibleFrom": {
+          "after": "dose",
+          "index": 1,
+          "days": 28
+        },
+        "eligibleFromExplanation": "max(date of birth + 15 months, dose 1 + 28 days): the interval rule wins",
+        "dosesRemaining": 1
+      }
+    },
+    {
+      "id": "case-5-eshe",
+      "summary": "One clinical Dose 1 event recorded three times — the GP record from the NHS Immunisations API plus two historical uploads, each with a different date. Mavis only treats records as duplicates when the date matches, so all three stay. The earliest counts as Dose 1 and the duplicates fall foul of the 28-day interval rule.",
+      "patient": {
+        "firstName": "Eshe",
+        "lastName": "Edwards",
+        "nhsn": "9990000053",
+        "prototypeUuid": "mmr00005-0000-4000-8000-000000000005",
+        "dob": {
+          "birthday": "15 October",
+          "yearGroup": 10
+        }
+      },
+      "vaccinations": [
+        {
+          "index": 0,
+          "administeredAt": {
+            "after": "dob",
+            "months": 13,
+            "days": 0
+          },
+          "vaccineSnomed": "13968211000001108",
+          "vaccineBrand": "M-M-RvaxPro",
+          "programmeId": "mmr",
+          "outcome": "Vaccinated",
+          "source": "SystmOne (used by GPs and NHS trusts)",
+          "feedNote": "GP record, sent to the NHS Immunisations API on the day"
+        },
+        {
+          "index": 1,
+          "administeredAt": {
+            "after": "dob",
+            "months": 13,
+            "days": 3
+          },
+          "vaccineSnomed": "13968211000001108",
+          "vaccineBrand": "M-M-RvaxPro",
+          "programmeId": "mmr",
+          "outcome": "Vaccinated",
+          "source": "Uploaded as a historical vaccination",
+          "feedNote": "CHIS keyed it in a few days later, then uploaded by the SAIS team"
+        },
+        {
+          "index": 2,
+          "administeredAt": {
+            "after": "dob",
+            "months": 13,
+            "days": 4
+          },
+          "vaccineSnomed": "13968211000001108",
+          "vaccineBrand": "M-M-RvaxPro",
+          "programmeId": "mmr",
+          "outcome": "Vaccinated",
+          "source": "Uploaded as a historical vaccination",
+          "feedNote": "Previous area CHIS or SAIS file, uploaded after the child moved"
+        }
+      ],
+      "expected": {
+        "classifications": [
+          {
+            "index": 0,
+            "status": "valid",
+            "slot": 1
+          },
+          {
+            "index": 1,
+            "status": "out-of-schedule",
+            "reason": "LessThan28DaysAfterPrevious"
+          },
+          {
+            "index": 2,
+            "status": "out-of-schedule",
+            "reason": "LessThan28DaysAfterPrevious"
+          }
+        ],
+        "programmeStatus": "Due vaccination",
+        "programmeStatusExplanation": "1 dose remaining; consent given for the catch-up session, no Yes health answers",
+        "eligibleFrom": {
+          "after": "dob",
+          "months": 15
+        },
+        "eligibleFromExplanation": "max(date of birth + 15 months, dose 1 + 28 days): the age rule wins",
+        "dosesRemaining": 1
+      }
+    },
+    {
+      "id": "case-6-farah",
+      "summary": "Single dose recorded with a '2P' sequence label by the source feed (i.e. labelled as Dose 2 by the originating system), but no Dose 1 record arrived. The classifier slots it as Dose 1 per the schedule, so the source label and schedule position disagree.",
+      "patient": {
+        "firstName": "Farah",
+        "lastName": "Farooq",
+        "nhsn": "9990000061",
+        "prototypeUuid": "mmr00006-0000-4000-8000-000000000006",
+        "dob": {
+          "birthday": "15 March",
+          "yearGroup": 9
+        }
+      },
+      "vaccinations": [
+        {
+          "index": 0,
+          "administeredAt": {
+            "after": "dob",
+            "months": 48,
+            "days": 0
+          },
+          "vaccineSnomed": "13968211000001108",
+          "vaccineBrand": "M-M-RvaxPro",
+          "programmeId": "mmr",
+          "outcome": "Vaccinated",
+          "source": "SystmOne (used by GPs and NHS trusts)",
+          "sourceSequenceLabel": "2P"
+        }
+      ],
+      "expected": {
+        "classifications": [
+          {
+            "index": 0,
+            "status": "valid",
+            "slot": 1,
+            "note": "Source labelled this '2P' (Dose 2 / pre-school booster) but classifier assigns Dose 1 because Dose 1 slot is open"
+          }
+        ],
+        "programmeStatus": "Due vaccination",
+        "programmeStatusExplanation": "1 dose remaining; consent given for the catch-up session, no Yes health answers",
+        "eligibleFrom": {
+          "after": "dose",
+          "index": 0,
+          "days": 28
+        },
+        "eligibleFromExplanation": "max(date of birth + 15 months, dose 1 + 28 days): the interval rule wins",
+        "dosesRemaining": 1
+      }
+    },
+    {
+      "id": "case-7-gita",
+      "knownGap": true,
+      "knownGapNote": "Demonstrates current behaviour, not intended behaviour. Mirrors already_had in production Mavis: a legacy marker that the child is done, now created mainly by imports (already had elsewhere). It has no dose date, skips the dose maths and gives a vaccinated status, so a vaccinated child can show 0 of 2 doses.",
+      "summary": "No dose records. One Already had the vaccine record imported from CHIS, dated on the import date. It fills no dose slot, but the child is marked Fully vaccinated with 0 of 2 doses complete.",
+      "patient": {
+        "firstName": "Gita",
+        "lastName": "Gill",
+        "nhsn": "9990000079",
+        "prototypeUuid": "mmr00007-0000-4000-8000-000000000007",
+        "dob": {
+          "birthday": "20 January",
+          "yearGroup": 10
+        }
+      },
+      "vaccinations": [
+        {
+          "index": 0,
+          "administeredAt": {
+            "importDate": "10 June in the previous academic year",
+            "note": "Import date, not a dose date"
+          },
+          "vaccineSnomed": null,
+          "vaccineBrand": null,
+          "programmeId": "mmr",
+          "outcome": "Already had the vaccine",
+          "source": "CHIS"
+        }
+      ],
+      "expected": {
+        "classifications": [
+          {
+            "index": 0,
+            "status": "not-counted",
+            "reason": "outcome is not 'Vaccinated'"
+          }
+        ],
+        "programmeStatus": "Fully vaccinated",
+        "programmeStatusExplanation": "Set by the Already had the vaccine record, whatever the dose count (2 doses remaining)",
+        "statusNotes": "Vaccinated on the import date (no valid dose to date it from)",
+        "vaccinatedStatus": "Already vaccinated",
+        "dosesComplete": "0 of 2 doses complete",
+        "dosesRemaining": 2,
+        "doseRows": [
+          {
+            "dose": "Dose 1",
+            "date": "Eligible from date of birth + 12 months",
+            "age": "—",
+            "source": "—"
+          },
+          {
+            "dose": "Dose 2",
+            "date": "—",
+            "age": "—",
+            "source": "—"
+          }
+        ],
+        "eligibleFrom": {
+          "after": "dob",
+          "months": 12
+        },
+        "eligibleFromExplanation": "No valid doses, so the Dose 1 age rule applies; long past",
+        "activityLog": {
+          "entries": [],
+          "note": "No entry for the Already had the vaccine record. The shared vaccination event wording would read Vaccinated, so no event is seeded"
+        }
+      }
+    },
+    {
+      "id": "case-7a-gita-gill-a",
+      "designVariantOf": "case-7-gita",
+      "designVariant": "A",
+      "designVariantNote": "Design variant of case 7 for demonstrating a design option, not expected behaviour. Prototype-only scaffolding: the patient record carries designVariant: \"A\", which chooses how the MMR page shows the Vaccination record card. The classifier and status logic are unchanged from case 7. Variant A fills both dose rows with Unknown dates and ages and a parent or guardian report source.",
+      "summary": "Same record, dates and consent as case 7 (Gita Gill). Only the Vaccination record card on the MMR page differs.",
+      "patient": {
+        "firstName": "Gita",
+        "lastName": "Gill A",
+        "nhsn": "9990000087",
+        "prototypeUuid": "mmr00008-0000-4000-8000-000000000008",
+        "designVariant": "A",
+        "dob": {
+          "birthday": "20 January",
+          "yearGroup": 10
+        }
+      },
+      "vaccinations": [
+        {
+          "index": 0,
+          "administeredAt": {
+            "importDate": "10 June in the previous academic year",
+            "note": "Import date, not a dose date"
+          },
+          "vaccineSnomed": null,
+          "vaccineBrand": null,
+          "programmeId": "mmr",
+          "outcome": "Already had the vaccine",
+          "source": "CHIS"
+        }
+      ],
+      "expected": {
+        "classifications": [
+          {
+            "index": 0,
+            "status": "not-counted",
+            "reason": "outcome is not 'Vaccinated'"
+          }
+        ],
+        "programmeStatus": "Fully vaccinated",
+        "programmeStatusExplanation": "Set by the Already had the vaccine record, whatever the dose count (2 doses remaining)",
+        "statusNotes": "Vaccinated on the import date (no valid dose to date it from)",
+        "vaccinatedStatus": "Already vaccinated",
+        "dosesComplete": "0 of 2 doses complete",
+        "dosesRemaining": 2,
+        "doseRows": [
+          {
+            "dose": "Dose 1",
+            "date": "Unknown",
+            "age": "Unknown",
+            "source": "Parent or guardian report"
+          },
+          {
+            "dose": "Dose 2",
+            "date": "Unknown",
+            "age": "Unknown",
+            "source": "Parent or guardian report"
+          }
+        ],
+        "eligibleFrom": {
+          "after": "dob",
+          "months": 12
+        },
+        "eligibleFromExplanation": "No valid doses, so the Dose 1 age rule applies; long past",
+        "activityLog": "As case 7",
+        "page": {
+          "vaccinationRecordCard": {
+            "statusNotes": "As case 7",
+            "dosesComplete": "2 of 2 doses complete",
+            "dosesCompleteNote": "Shows the doses needed as complete, to match the filled rows; the dose count from the classifier is still 0",
+            "doseRows": [
+              {
+                "dose": "Dose 1",
+                "date": "Unknown",
+                "age": "Unknown",
+                "source": "Parent or guardian report"
+              },
+              {
+                "dose": "Dose 2",
+                "date": "Unknown",
+                "age": "Unknown",
+                "source": "Parent or guardian report"
+              }
+            ],
+            "eligibleFrom": "Not shown on either row"
+          },
+          "activityLog": "As case 7"
+        }
+      }
+    },
+    {
+      "id": "case-7b-gita-gill-b",
+      "designVariantOf": "case-7-gita",
+      "designVariant": "B",
+      "designVariantNote": "Design variant of case 7 for demonstrating a design option, not expected behaviour. Prototype-only scaffolding: the patient record carries designVariant: \"B\", which chooses how the MMR page shows the Vaccination record card. The classifier and status logic are unchanged from case 7. Variant B replaces the doses complete line and the vaccinations table with inset text.",
+      "summary": "Same record, dates and consent as case 7 (Gita Gill). Only the Vaccination record card on the MMR page differs.",
+      "patient": {
+        "firstName": "Gita",
+        "lastName": "Gill B",
+        "nhsn": "9990000095",
+        "prototypeUuid": "mmr00009-0000-4000-8000-000000000009",
+        "designVariant": "B",
+        "dob": {
+          "birthday": "20 January",
+          "yearGroup": 10
+        }
+      },
+      "vaccinations": [
+        {
+          "index": 0,
+          "administeredAt": {
+            "importDate": "10 June in the previous academic year",
+            "note": "Import date, not a dose date"
+          },
+          "vaccineSnomed": null,
+          "vaccineBrand": null,
+          "programmeId": "mmr",
+          "outcome": "Already had the vaccine",
+          "source": "CHIS"
+        }
+      ],
+      "expected": {
+        "classifications": [
+          {
+            "index": 0,
+            "status": "not-counted",
+            "reason": "outcome is not 'Vaccinated'"
+          }
+        ],
+        "programmeStatus": "Fully vaccinated",
+        "programmeStatusExplanation": "Set by the Already had the vaccine record, whatever the dose count (2 doses remaining)",
+        "statusNotes": "Vaccinated on the import date (no valid dose to date it from)",
+        "vaccinatedStatus": "Already vaccinated",
+        "dosesRemaining": 2,
+        "eligibleFrom": {
+          "after": "dob",
+          "months": 12
+        },
+        "eligibleFromExplanation": "No valid doses, so the Dose 1 age rule applies; long past",
+        "activityLog": "As case 7",
+        "page": {
+          "vaccinationRecordCard": {
+            "statusNotes": "As case 7",
+            "insetText": "{patient first name and last name} was reported as vaccinated by a parent. We do not have a record of any doses.",
+            "insetTextRendered": "Gita Gill B was reported as vaccinated by a parent. We do not have a record of any doses.",
+            "dosesComplete": "Not shown",
+            "doseRows": "Not shown (no vaccinations table)"
+          },
+          "activityLog": "As case 7"
+        }
+      }
+    },
+    {
+      "id": "case-7c-gita-gill-c",
+      "designVariantOf": "case-7-gita",
+      "designVariant": "C",
+      "designVariantNote": "Design variant of case 7 for demonstrating a design option, not expected behaviour. Prototype-only scaffolding: the patient record carries designVariant: \"C\", which chooses how the MMR page shows the Vaccination record card. Unlike variants A and B, the record differs from case 7: a valid dose 1 from the GP is added before the same Already had the vaccine record. Variant C shows inset text above the doses complete line and the vaccinations table, and drops Eligible from on the missing dose row.",
+      "summary": "Case 7 with a valid dose 1 from the GP and no record of dose 2, plus the same Already had the vaccine record from CHIS. Tests the already had gap when only some doses are on record.",
+      "patient": {
+        "firstName": "Gita",
+        "lastName": "Gill C",
+        "nhsn": "9990000123",
+        "prototypeUuid": "mmr00012-0000-4000-8000-000000000012",
+        "designVariant": "C",
+        "dob": {
+          "birthday": "20 January",
+          "yearGroup": 10
+        }
+      },
+      "vaccinations": [
+        {
+          "index": 0,
+          "administeredAt": {
+            "after": "dob",
+            "months": 12,
+            "days": 14
+          },
+          "vaccineSnomed": "13968211000001108",
+          "vaccineBrand": "M-M-RvaxPro",
+          "programmeId": "mmr",
+          "outcome": "Vaccinated",
+          "source": "SystmOne (used by GPs and NHS trusts)"
+        },
+        {
+          "index": 1,
+          "administeredAt": {
+            "importDate": "10 June in the previous academic year",
+            "note": "Import date, not a dose date"
+          },
+          "vaccineSnomed": null,
+          "vaccineBrand": null,
+          "programmeId": "mmr",
+          "outcome": "Already had the vaccine",
+          "source": "CHIS"
+        }
+      ],
+      "expected": {
+        "classifications": [
+          {
+            "index": 0,
+            "status": "valid",
+            "slot": 1
+          },
+          {
+            "index": 1,
+            "status": "not-counted",
+            "reason": "outcome is not 'Vaccinated'"
+          }
+        ],
+        "programmeStatus": "Fully vaccinated",
+        "programmeStatusExplanation": "Set by the Already had the vaccine record, whatever the dose count (1 dose remaining)",
+        "statusNotes": "Vaccinated on the dose 1 date (the last valid dose)",
+        "dosesRemaining": 1,
+        "eligibleFrom": {
+          "after": "dob",
+          "months": 15
+        },
+        "eligibleFromExplanation": "Later than dose 1 + 28 days; long past. Not shown on the page in this variant",
+        "activityLog": {
+          "entries": [],
+          "note": "No entries. Dose 1 is a seeded Vaccinated record and the Already had the vaccine record has no event (see case 7)"
+        },
+        "page": {
+          "vaccinationRecordCard": {
+            "statusNotes": "Vaccinated on the dose 1 date",
+            "insetText": "{patient first name and last name} was reported as vaccinated by a parent. We do not have a record of all doses.",
+            "insetTextRendered": "Gita Gill C was reported as vaccinated by a parent. We do not have a record of all doses.",
+            "insetTextPosition": "Above the doses complete line",
+            "dosesComplete": "1 of 2 doses complete",
+            "dosesCompleteNote": "The true count of valid doses. Whether it should read 2 of 2 is open for team discussion",
+            "doseRows": [
+              {
+                "dose": "Dose 1 (MMR)",
+                "date": "Dose 1 date",
+                "age": "1 year 0 months 14 days",
+                "source": "SystmOne (used by GPs and NHS trusts)"
+              },
+              {
+                "dose": "Dose 2",
+                "date": "—",
+                "age": "—",
+                "source": "—"
+              }
+            ],
+            "eligibleFrom": "Not shown on the Dose 2 row"
+          }
+        }
+      }
+    },
+    {
+      "id": "case-8-harry-hughes",
+      "summary": "One valid dose 1 from the GP, refused in a Y8 school session, unwell in a Y9 school session, then refused at 10:05 and vaccinated at 14:20 in a Y9 community clinic. The afternoon vaccination is dose 2.",
+      "patient": {
+        "firstName": "Harry",
+        "lastName": "Hughes",
+        "nhsn": "9990000107",
+        "prototypeUuid": "mmr00010-0000-4000-8000-000000000010",
+        "dob": {
+          "birthday": "14 May",
+          "yearGroup": 10
+        }
+      },
+      "vaccinations": [
+        {
+          "index": 0,
+          "administeredAt": {
+            "after": "dob",
+            "months": 12,
+            "days": 20
+          },
+          "vaccineSnomed": "13968211000001108",
+          "vaccineBrand": "M-M-RvaxPro",
+          "programmeId": "mmr",
+          "outcome": "Vaccinated",
+          "source": "EMIS (GP system)"
+        },
+        {
+          "index": 1,
+          "administeredAt": {
+            "after": "dob",
+            "months": 152,
+            "days": 16
+          },
+          "yearGroup": 8,
+          "term": "spring",
+          "vaccineSnomed": "13968211000001108",
+          "vaccineBrand": "M-M-RvaxPro",
+          "programmeId": "mmr",
+          "outcome": "Child refused",
+          "source": "Recorded in Mavis",
+          "session": {
+            "type": "School",
+            "school": "Grace Academy Coventry"
+          }
+        },
+        {
+          "index": 2,
+          "administeredAt": {
+            "after": "dob",
+            "months": 162,
+            "days": 5
+          },
+          "yearGroup": 9,
+          "term": "autumn",
+          "vaccineSnomed": "13968211000001108",
+          "vaccineBrand": "M-M-RvaxPro",
+          "programmeId": "mmr",
+          "outcome": "Child unwell",
+          "source": "Recorded in Mavis",
+          "session": {
+            "type": "School",
+            "school": "Grace Academy Coventry"
+          }
+        },
+        {
+          "index": 3,
+          "administeredAt": {
+            "after": "dob",
+            "months": 169,
+            "days": 3,
+            "time": "10:05"
+          },
+          "yearGroup": 9,
+          "term": "summer",
+          "vaccineSnomed": "13968211000001108",
+          "vaccineBrand": "M-M-RvaxPro",
+          "programmeId": "mmr",
+          "outcome": "Child refused",
+          "source": "Recorded in Mavis",
+          "session": {
+            "type": "Community clinic",
+            "clinic": {
+              "id": "M84008",
+              "name": "Spring Hill Medical Centre"
+            }
+          }
+        },
+        {
+          "index": 4,
+          "administeredAt": {
+            "after": "dob",
+            "months": 169,
+            "days": 3,
+            "time": "14:20"
+          },
+          "yearGroup": 9,
+          "term": "summer",
+          "vaccineSnomed": "13968211000001108",
+          "vaccineBrand": "M-M-RvaxPro",
+          "programmeId": "mmr",
+          "outcome": "Vaccinated",
+          "source": "Recorded in Mavis",
+          "session": {
+            "type": "Community clinic",
+            "clinic": {
+              "id": "M84008",
+              "name": "Spring Hill Medical Centre"
+            }
+          }
+        }
+      ],
+      "expected": {
+        "classifications": [
+          {
+            "index": 0,
+            "status": "valid",
+            "slot": 1
+          },
+          {
+            "index": 1,
+            "status": "not-counted",
+            "reason": "outcome is not 'Vaccinated'"
+          },
+          {
+            "index": 2,
+            "status": "not-counted",
+            "reason": "outcome is not 'Vaccinated'"
+          },
+          {
+            "index": 3,
+            "status": "not-counted",
+            "reason": "outcome is not 'Vaccinated'"
+          },
+          {
+            "index": 4,
+            "status": "valid",
+            "slot": 2
+          }
+        ],
+        "programmeStatus": "Fully vaccinated",
+        "programmeStatusExplanation": "2 valid doses, so 0 doses remaining",
+        "eligibleFrom": null,
+        "eligibleFromExplanation": "Schedule complete",
+        "dosesRemaining": 0,
+        "sessionsCard": {
+          "faked": true,
+          "fakedNote": "Prototype-only scaffolding. The prototype does not derive a session outcome (PatientSession has no outcome, so every session shows No outcome) and lists only the current academic year. The seed writes these rows onto the case 8 patient (sessionsCardRows) to show what production Mavis shows: the latest outcome recorded in each session, across every academic year for a non-seasonal programme. Location and date come from the seeded sessions, so they move with the cohort.",
+          "heading": "Session outcome",
+          "rows": [
+            {
+              "location": "Grace Academy Coventry",
+              "date": "Y8 spring session",
+              "outcome": "Refused vaccine",
+              "tag": "red"
+            },
+            {
+              "location": "Grace Academy Coventry",
+              "date": "Y9 autumn session",
+              "outcome": "Unwell",
+              "tag": "red"
+            },
+            {
+              "location": "Spring Hill Medical Centre",
+              "date": "Y9 summer clinic",
+              "outcome": "Vaccinated",
+              "tag": "green"
+            },
+            {
+              "location": "Grace Academy Coventry",
+              "date": "Current catch-up session",
+              "outcome": "No outcome",
+              "tag": null
+            }
+          ]
+        },
+        "activityLog": {
+          "note": "Records 2 to 5 each have an entry from patient.recordVaccination",
+          "entries": [
+            {
+              "record": 2,
+              "heading": "Unable to vaccinate: child refused"
+            },
+            {
+              "record": 3,
+              "heading": "Unable to vaccinate: child unwell"
+            },
+            {
+              "record": 4,
+              "heading": "Unable to vaccinate: child refused"
+            },
+            {
+              "record": 5,
+              "heading": "Vaccinated with M-M-RvaxPro"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "cohortSession": {
+    "id": "mmr-catchup-y9y10-current",
+    "school": {
+      "id": "135335",
+      "name": "Grace Academy Coventry"
+    },
+    "date": {
+      "after": "today",
+      "days": 14
+    },
+    "yearGroups": [9, 10],
+    "presetNames": ["MMR", "Doubles"],
+    "programmes": ["mmr", "menacwy", "td-ipv"],
+    "consents": "Consent given for every patient and programme (including Gita and the case 7 design variants), except Dmitri's MMR (Refused, 'Already had both doses of the MMR vaccine'). Bilal's MMR consent answers Yes to the immune system question",
+    "consentOpenAt": {
+      "before": "today",
+      "days": 28
+    }
+  }
+}
