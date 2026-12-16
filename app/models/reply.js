@@ -444,7 +444,7 @@ export class Reply extends BaseModel {
 
   /**
    * Is this a parent’s response that doesn’t count towards consent, because
-   * consent isn’t sought from parents?
+   * consent isn’t sought from parents, or the child has given their own?
    *
    * @returns {boolean} Is an ignored parental response
    */
@@ -740,7 +740,9 @@ export class Reply extends BaseModel {
                   colour: 'grey',
                   html: `<s>${this.decision}</s>`
                 }),
-                'Can self-consent',
+                this.patientProgramme?.usesParentalConsent
+                  ? 'Replaced by child’s own response'
+                  : 'Can self-consent',
                 false
               )
             } else if (this.isSuperseded) {

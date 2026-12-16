@@ -1655,16 +1655,32 @@ export class PatientProgramme extends BaseModel {
   }
 
   /**
+   * Has the child given their own response (after being assessed as Gillick
+   * competent), which overrides any response from their parents?
+   *
+   * @returns {boolean} Child has given their own current response
+   */
+  get hasSelfConsentReply() {
+    return (this.replies ?? []).some(
+      ({ hasSelfConsent, decision }) =>
+        hasSelfConsent && decision !== ReplyDecision.NoResponse
+    )
+  }
+
+  /**
    * Get responses from parents (or anyone else other than the young person)
-   * that don’t count towards consent, because consent isn’t sought from
-   * parents, newest first
+   * that don’t count towards consent, newest first, because either:
+   * - consent isn’t sought from parents, or
+   * - the child has given their own response, which overrides their parents’
    *
    * They’re still valid, but only the young person’s own responses count
    *
    * @returns {Array<Reply>} Ignored parental responses
    */
   get ignoredParentalReplies() {
-    if (this.usesParentalConsent) {
+    const parentalResponsesStillCount =
+      this.usesParentalConsent && !this.hasSelfConsentReply
+    if (parentalResponsesStillCount) {
       return []
     }
 
@@ -1729,8 +1745,8 @@ export class PatientProgramme extends BaseModel {
    * each respondent, and ignoring any that say nothing about consent, so they
    * can’t conflict with a response that does
    *
-   * If consent isn’t sought from parents, only the young person’s own
-   * responses count
+   * If consent isn’t sought from parents, or the child has given their own
+   * response, only the young person’s own responses count
    *
    * @returns {Array<Reply>} Responses, newest first
    */
