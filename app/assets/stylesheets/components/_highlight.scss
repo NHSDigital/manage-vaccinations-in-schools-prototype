@@ -4,8 +4,8 @@
 // @link https://developer.mozilla.org/en-US/docs/Web/HTML/Element/mark#accessibility
 @mixin app-marked-text($colour, $label, $text-color: $nhsuk-text-colour) {
   border-bottom: 3px solid $colour;
-  background-color: nhsuk-tint($colour, 80%);
   color: $text-color;
+  background-color: nhsuk-tint($colour, 80%);
   text-decoration-color: $text-color;
 
   &::before,
