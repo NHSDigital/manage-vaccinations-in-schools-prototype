@@ -112,9 +112,9 @@ export function getUploadValidations(outcome, patients) {
  * Generate what an upload would change in Mavis
  *
  * Replaces any changes found in a previous file. Only files that passed
- * validation are compared with records in Mavis, and vaccination records
- * only include whether each record is new or matches a record in Mavis.
- * Otherwise, finds:
+ * validation are compared with records in Mavis. Vaccination records, and
+ * files that fail a check (too few records matched to PDS), only include
+ * whether each record is new or matches a record in Mavis. Otherwise, finds:
  *
  * - outcomes for each record (new, unchanged, updated or a close match)
  * - school moves, worked out from who is in the file
@@ -144,7 +144,7 @@ export function generateUploadChanges(
 
   upload.records = generateUploadRecordOutcomes(upload, patients, profile)
 
-  if (upload.type === UploadType.Report) {
+  if (upload.type === UploadType.Report || upload.failedCheck) {
     return []
   }
 

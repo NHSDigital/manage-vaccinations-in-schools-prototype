@@ -76,11 +76,6 @@
         size: "m"
       }
     }) %}
-      {{ actionLink({
-        text: __("upload.edit.label"),
-        href: upload.uri + "/edit/file"
-      }) }}
-
       {% for row, validations in upload.validations %}
         {{ heading({
           text: "Row " + row,
@@ -94,12 +89,31 @@
         </ul>
       {% endfor %}
     {% endcall %}
+  {% elif status == UploadStatus.Failed %}
+    {% set check = upload.failedCheck %}
+    {{ card({
+      feature: true,
+      heading: {
+        text: __("upload.failed.title"),
+        classes: "app-card__heading--red",
+        level: 2,
+        size: "m"
+      },
+      description: {
+        text: __mf("upload.failed.checks." + check.id, {
+          count: check.count,
+          total: upload.records.length,
+          percent: (check.value * 100) | round(1),
+          threshold: (check.threshold * 100) | round
+        })
+      }
+    }) }}
   {% endif %}
 
   {% if account.can("replace", upload) %}
     {#
-      Uploads with an error should be corrected. Unless the error stops
-      review, the user can continue with the upload anyway.
+      Failed and invalid uploads, and uploads with an error, should be
+      corrected. Uploads with an error can be continued with anyway.
     #}
 
     <div class="nhsuk-button-group">

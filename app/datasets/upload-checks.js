@@ -16,15 +16,15 @@ import { UploadType } from '../enums.js'
  * @property {string} [section] - Part of the review screen to show the check
  *   on (by default, the first part of its measure, for example
  *   `childRecords`)
- * @property {boolean} [stopsReview] - When the check gives an error, show
- *   it on its own, without any other checks or changes
+ * @property {boolean} [failsUpload] - When the check gives an error, the
+ *   upload fails, so there is nothing to review
  */
 
 /**
  * Checks for uploads that may be wrong
  *
  * An upload with an error should be corrected, but the user can choose to
- * continue with it, unless the error stops review. An upload with a warning
+ * continue with it, unless the error fails the upload. An upload with a warning
  * can be approved, but the user is asked to check it first. All values are placeholders,
  * except the PDS match rate, which Mavis already requires.
  *
@@ -41,7 +41,7 @@ export default [
     below: { error: 0.7 },
     minRecords: 10,
     section: 'childRecords',
-    stopsReview: true
+    failsUpload: true
   },
   {
     id: 'close-matches',

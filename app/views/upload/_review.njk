@@ -5,143 +5,120 @@
   records only have child records.
 
   While in review, a card is coloured by the worst check it doesn’t pass, and
-  says why. If the upload has an error that stops review, only that error is
-  shown.
+  says why.
 #}
-{% if isReviewing and upload.isReviewStopped %}
-  {% set check = upload.checks[0] %}
-  {% call card({
-    feature: true,
-    heading: {
-      text: __("upload.review.stopped.title"),
-      classes: "app-card__heading--red",
-      level: 2,
-      size: "m"
-    }
-  }) %}
-    <div class="nhsuk-u-reading-width">
-      {{ __mf("upload.review.checks." + check.id, {
-        count: check.count,
-        total: summary.records,
-        percent: (check.value * 100) | round(1),
-        threshold: (check.threshold * 100) | round
-      }) | nhsukMarkdown }}
-    </div>
-  {% endcall %}
-{% else %}
-  {% set records = upload.uri + "/records?section=" %}
-  {% set isApproved = upload.status == UploadStatus.Approved %}
+{% set records = upload.uri + "/records?section=" %}
+{% set isApproved = upload.status == UploadStatus.Approved %}
 
-  {# Once approved, close matches and school moves still to review are issues #}
-  {% set childRecordCounts = [] %}
-  {% for outcome in ["new", "updated", "possibleDuplicate", "changesToReview"] %}
-    {% set isIssue = isApproved and outcome in ["possibleDuplicate", "changesToReview"] %}
-    {% set childRecordCounts = childRecordCounts | push({
-      label: __("upload.records.tabs." + outcome),
-      count: summary.childRecords[outcome],
-      href: records + "childRecords&tab=" + outcome,
-      actionText: __("upload.review.actions.issues") if isIssue
+{# Once approved, close matches and school moves still to review are issues #}
+{% set childRecordCounts = [] %}
+{% for outcome in ["new", "updated", "possibleDuplicate", "changesToReview"] %}
+  {% set isIssue = isApproved and outcome in ["possibleDuplicate", "changesToReview"] %}
+  {% set childRecordCounts = childRecordCounts | push({
+    label: __("upload.records.tabs." + outcome),
+    count: summary.childRecords[outcome],
+    href: records + "childRecords&tab=" + outcome,
+    actionText: __("upload.review.actions.issues") if isIssue
+  }) %}
+{% endfor %}
+
+{% set sections = [{
+  id: "childRecords",
+  counts: childRecordCounts
+}] %}
+
+{% if upload.type != UploadType.Report %}
+  {# Only class lists have a school for children to join or leave #}
+  {% set moveCounts = [] %}
+  {% for move in (["joining", "leaving"] if upload.type == UploadType.School else ["toSchool", "toUnknownSchool", "toHomeEducated"]) %}
+    {% set moveCounts = moveCounts | push({
+      label: __("upload.records.types." + move),
+      count: summary.schoolMoves[move],
+      href: records + "schoolMoves&tab=" + move,
+      actionText: __("upload.review.actions.moves") if isApproved
     }) %}
   {% endfor %}
 
-  {% set sections = [{
-    id: "childRecords",
-    counts: childRecordCounts
-  }] %}
-
-  {% if upload.type != UploadType.Report %}
-    {# Only class lists have a school for children to join or leave #}
-    {% set moveCounts = [] %}
-    {% for move in (["joining", "leaving"] if upload.type == UploadType.School else ["toSchool", "toUnknownSchool", "toHomeEducated"]) %}
-      {% set moveCounts = moveCounts | push({
-        label: __("upload.records.types." + move),
-        count: summary.schoolMoves[move],
-        href: records + "schoolMoves&tab=" + move,
-        actionText: __("upload.review.actions.moves") if isApproved
-      }) %}
-    {% endfor %}
-
-    {% set contactCounts = [] %}
-    {% for contacts in ["added", "updated"] %}
-      {% set contactCounts = contactCounts | push({
-        label: __("upload.records.types." + contacts),
-        count: summary.parentContacts[contacts],
-        href: records + "parentContacts&tab=" + contacts
-      }) %}
-    {% endfor %}
-
-    {% set sections = sections | push({
-      id: "schoolMoves",
-      counts: moveCounts
-    }) | push({
-      id: "parentContacts",
-      counts: contactCounts,
-      actions: [
-        {
-          text: __("upload.removeRelationships.label"),
-          href: upload.uri + "/bulk-remove-relationships"
-        }
-      ] if isApproved
+  {% set contactCounts = [] %}
+  {% for contacts in ["added", "updated"] %}
+    {% set contactCounts = contactCounts | push({
+      label: __("upload.records.types." + contacts),
+      count: summary.parentContacts[contacts],
+      href: records + "parentContacts&tab=" + contacts
     }) %}
-  {% endif %}
+  {% endfor %}
 
-  {% for section in sections %}
-    {# Colour the card by the worst check it doesn’t pass #}
-    {% set sectionCheck = checksBySection[section.id][0] if checksBySection[section.id] else none %}
-    {% set isError = sectionCheck and sectionCheck.level == UploadCheckLevel.Error %}
-    {% set isWarning = sectionCheck and not isError %}
+  {% set sections = sections | push({
+    id: "schoolMoves",
+    counts: moveCounts
+  }) | push({
+    id: "parentContacts",
+    counts: contactCounts,
+    actions: [
+      {
+        text: __("upload.removeRelationships.label"),
+        href: upload.uri + "/bulk-remove-relationships"
+      }
+    ] if isApproved
+  }) %}
+{% endif %}
 
-    {# Only show changes there are some of #}
-    {% set rows = [] %}
-    {% for item in section.counts %}
-      {% if item.count %}
-        {% set rows = rows | push({
-          key: { text: item.label },
-          value: { text: item.count },
-          actions: {
-            items: [{
-              text: item.actionText or __("actions.view"),
-              visuallyHiddenText: item.label | lower,
-              href: item.href
-            }]
-          }
-        }) %}
-      {% endif %}
-    {% endfor %}
+{% for section in sections %}
+  {# Colour the card by the worst check it doesn’t pass #}
+  {% set sectionCheck = checksBySection[section.id][0] if checksBySection[section.id] else none %}
+  {% set isError = sectionCheck and sectionCheck.level == UploadCheckLevel.Error %}
+  {% set isWarning = sectionCheck and not isError %}
 
-    {#
-      Only show a card with changes, a check or an action (like the link to
-      bulk remove relationships)
-    #}
-    {% if rows.length or sectionCheck or section.actions %}
-      {% call card({
-        classes: "app-card--offset" if not sectionCheck,
-        feature: isError,
-        variant: "warning" if isWarning,
-        heading: {
-          text: __("upload.review." + section.id + ".title"),
-          classes: "app-card__heading--red" if isError,
-          level: 2,
-          size: "m"
-        },
-        actions: section.actions
+  {# Only show changes there are some of #}
+  {% set rows = [] %}
+  {% for item in section.counts %}
+    {% if item.count %}
+      {% set rows = rows | push({
+        key: { text: item.label },
+        value: { text: item.count },
+        actions: {
+          items: [{
+            text: item.actionText or __("actions.view"),
+            visuallyHiddenText: item.label | lower,
+            href: item.href
+          }]
+        }
       }) %}
-        {% if sectionCheck %}
-          <p class="nhsuk-body">
-            {{ __mf("upload.review.checks." + sectionCheck.id, {
-              count: sectionCheck.count,
-              total: summary.records,
-              percent: (sectionCheck.value * 100) | round(1),
-              threshold: (sectionCheck.threshold * 100) | round
-            }) }}
-          </p>
-        {% endif %}
-
-        {{ summaryList({
-          lastRowBorder: false,
-          rows: rows
-        }) if rows.length }}
-      {% endcall %}
     {% endif %}
   {% endfor %}
-{% endif %}
+
+  {#
+    Only show a card with changes, a check or an action (like the link to
+    bulk remove relationships)
+  #}
+  {% if rows.length or sectionCheck or section.actions %}
+    {% call card({
+      classes: "app-card--offset" if not sectionCheck,
+      feature: isError,
+      variant: "warning" if isWarning,
+      heading: {
+        text: __("upload.review." + section.id + ".title"),
+        classes: "app-card__heading--red" if isError,
+        level: 2,
+        size: "m"
+      },
+      actions: section.actions
+    }) %}
+      {% if sectionCheck %}
+        <p class="nhsuk-body">
+          {{ __mf("upload.review.checks." + sectionCheck.id, {
+            count: sectionCheck.count,
+            total: summary.records,
+            percent: (sectionCheck.value * 100) | round(1),
+            threshold: (sectionCheck.threshold * 100) | round
+          }) }}
+        </p>
+      {% endif %}
+
+      {{ summaryList({
+        lastRowBorder: false,
+        rows: rows
+      }) if rows.length }}
+    {% endcall %}
+  {% endif %}
+{% endfor %}

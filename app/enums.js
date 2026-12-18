@@ -1017,6 +1017,7 @@ export const UploadStatus = {
   Requested: 'Requested',
   Pending: 'Check before sending',
   Processing: 'Processing',
+  Failed: 'Failed',
   Invalid: 'Invalid',
   Review: 'Needs review',
   Approved: 'Approved',
@@ -1117,6 +1118,7 @@ export const UploadCheckLevel = {
 export const TeamUploadStatus = {
   Requested: UploadStatus.Requested,
   Processing: UploadStatus.Processing,
+  Failed: UploadStatus.Failed,
   Invalid: UploadStatus.Invalid,
   Review: UploadStatus.Review,
   Approved: UploadStatus.Approved,
@@ -1136,6 +1138,7 @@ export const TeamUploadStatus = {
 export const SchoolUploadStatus = {
   Processing: UploadStatus.Processing,
   Pending: UploadStatus.Pending,
+  Failed: UploadStatus.Failed,
   Invalid: UploadStatus.Invalid,
   Submitted: 'Sent for approval',
   Approved: UploadStatus.Approved,

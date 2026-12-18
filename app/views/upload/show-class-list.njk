@@ -68,14 +68,7 @@
         size: "m"
       }
     }) %}
-      <div class="nhsuk-u-reading-width">
-        {{ __("upload.invalid.description") | nhsukMarkdown }}
-
-        {{ actionLink({
-          text: __("upload.edit.label"),
-          href: upload.uri + "/edit/file"
-        }) }}
-      </div>
+      {{ __("upload.invalid.description") | nhsukMarkdown }}
 
       {% for row, validations in upload.validations %}
         {{ heading({
@@ -90,6 +83,25 @@
         </ul>
       {% endfor %}
     {% endcall %}
+  {% elif upload.status == UploadStatus.Failed %}
+    {% set check = upload.failedCheck %}
+    {{ card({
+      feature: true,
+      heading: {
+        text: __("upload.failed.title"),
+        classes: "app-card__heading--red",
+        level: 2,
+        size: "m"
+      },
+      description: {
+        text: __mf("upload.failed.checks." + check.id, {
+          count: check.count,
+          total: upload.records.length,
+          percent: (check.value * 100) | round(1),
+          threshold: (check.threshold * 100) | round
+        })
+      }
+    }) }}
   {% elif upload.status != UploadStatus.Processing %}
     {% set joining = upload.findChanges({ move: "joining" }) %}
     {% set leaving = upload.findChanges({ move: "leaving" }) %}
@@ -127,7 +139,24 @@
     {% endif %}
   {% endif %}
 
-  {% if account.can("submit", upload) %}
+  {% if account.can("replace", upload) %}
+    {# Failed and invalid uploads should be corrected, or deleted #}
+    {{ appButtonGroup({
+      buttons: [
+        {
+          text: __("upload.edit.label"),
+          href: upload.uri + "/edit/file"
+        },
+        {
+          text: __("upload.delete.label"),
+          variant: "warning",
+          attributes: {
+            formaction: upload.uri + "/delete"
+          }
+        } if account.can("delete", upload)
+      ]
+    }) }}
+  {% elif account.can("submit", upload) %}
     <hr class="nhsuk-section-break nhsuk-section-break--visible nhsuk-section-break--l">
 
     {{ appButtonGroup({

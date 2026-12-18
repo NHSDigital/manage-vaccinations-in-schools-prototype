@@ -4329,8 +4329,6 @@ export const en = {
     },
     review: {
       checks: {
-        'pds-matches':
-          'Only {percent}% of records in this upload matched a child in PDS. At least {threshold}% need to match before you can approve it.\n\nCheck the uploaded file, then upload it again.',
         'close-matches':
           'This is an unusually high number of possible duplicates and records with changes to review.',
         'close-matches-name':
@@ -4365,9 +4363,6 @@ export const en = {
       actions: {
         issues: 'Review issues',
         moves: 'Review moves'
-      },
-      stopped: {
-        title: 'Too many records could not be matched'
       }
     },
     new: {
@@ -4430,6 +4425,13 @@ export const en = {
       confirm: 'Continue',
       cancel: 'Cancel',
       success: 'Relationships removed'
+    },
+    failed: {
+      title: 'Too many records could not be matched',
+      checks: {
+        'pds-matches':
+          'The records could not be uploaded as an unusually low number of records were matched to PDS (spine). PDS matched only {count} of {total} records, a {percent}% match rate. At least {threshold}% need to match.\n\nCheck your file, then upload it again.'
+      }
     },
     invalid: {
       title: 'There are problems with your spreadsheet',

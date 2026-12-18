@@ -221,6 +221,43 @@ function getCheckLevel({ above = {}, below = {} }, value) {
 }
 
 /**
+ * Get the result of each check an upload doesn’t pass
+ * Only child records and class lists are checked, as in Mavis.
+ *
+ * @param {Array<UploadCheck>} checks - Checks
+ * @param {UploadType} type - Upload type
+ * @param {object} summary - Upload summary (or the part of it checked)
+ * @returns {Array<UploadCheckResult>} Results
+ */
+function getCheckResults(checks, type, summary) {
+  if (summary.records === 0 || type === UploadType.Report) {
+    return []
+  }
+
+  return checks
+    .filter(({ types }) => !types || types.includes(type))
+    .filter(({ minRecords = 0 }) => summary.records >= minRecords)
+    .map((check) => {
+      const count = _.get(summary, check.measure)
+      const value = count / summary.records
+      const level = getCheckLevel(check, value)
+      const thresholds = check.below || check.above
+
+      return (
+        level && {
+          ...check,
+          section: check.section || check.measure.split('.')[0],
+          count,
+          value,
+          level,
+          threshold: thresholds[level.toLowerCase()]
+        }
+      )
+    })
+    .filter(Boolean)
+}
+
+/**
  * @typedef {object} UploadCheckOutcome
  * @property {string} section - Part of the summary checked (for example,
  *   `childRecords`), to show the check with
@@ -450,6 +487,16 @@ export class Upload extends BaseModel {
   }
 
   /**
+   * Upload failed a check, or has validation errors, so can’t be reviewed
+   * The file can be replaced with a corrected one, or the upload deleted.
+   *
+   * @returns {boolean} Upload failed or is invalid
+   */
+  get isFailedOrInvalid() {
+    return [UploadStatus.Failed, UploadStatus.Invalid].includes(this.status)
+  }
+
+  /**
    * Records need review before approval
    *
    * @returns {boolean} Needs review
@@ -473,8 +520,8 @@ export class Upload extends BaseModel {
    * Get status
    * Derived from which steps have happened, checked in reverse pipeline order:
    * a decision (approved or rejected) always wins, then whether a file has
-   * been uploaded, then the outcome of processing that file, and finally
-   * whose review is outstanding.
+   * been uploaded, then the outcome of processing that file (invalid, or
+   * failed by a check), and finally whose review is outstanding.
    *
    * @returns {UploadStatus} Status
    */
@@ -484,6 +531,7 @@ export class Upload extends BaseModel {
     if (!this.uploadedAt) return UploadStatus.Requested
     if (this.progress < 100) return UploadStatus.Processing
     if (this.hasValidationErrors) return UploadStatus.Invalid
+    if (this.failedCheck) return UploadStatus.Failed
 
     // School users check their upload before sending it to a SAIS team
     if (this.uploadedBy?.isSchoolUser && !this.submittedAt) {
@@ -849,54 +897,52 @@ export class Upload extends BaseModel {
   }
 
   /**
-   * Get checks the upload doesn’t pass, errors first, then in order of
-   * priority. Only child records and class lists are checked, as in Mavis.
+   * Get the check that failed the upload, if any
+   * An error for a check that fails an upload (too few records matched to
+   * PDS) means there is nothing to review. These checks only measure the
+   * records matched to PDS, so are quick enough to work out the upload’s
+   * status from.
+   *
+   * @returns {UploadCheckResult|undefined} Check
+   */
+  get failedCheck() {
+    if (!this.hasPassedChecks) {
+      return
+    }
+
+    const { records } = this
+    const summary = {
+      records: records.length,
+      pds: {
+        matches: this.pdsMatchCount,
+        rate: records.length ? this.pdsMatchCount / records.length : 0
+      }
+    }
+
+    return getCheckResults(
+      uploadChecks.filter(({ failsUpload }) => failsUpload),
+      this.type,
+      summary
+    ).find(({ level }) => level === UploadCheckLevel.Error)
+  }
+
+  /**
+   * Get checks for reviewing the upload that it doesn’t pass, errors first,
+   * then in order of priority
    *
    * @returns {Array<UploadCheckResult>} Checks
    */
   get checks() {
-    const { summary, type } = this
-
-    if (summary.records === 0 || type === UploadType.Report) {
-      return []
-    }
-
-    const results = uploadChecks
-      .filter(({ types }) => !types || types.includes(type))
-      .filter(({ minRecords = 0 }) => summary.records >= minRecords)
-      .map((check) => {
-        const count = _.get(summary, check.measure)
-        const value = count / summary.records
-        const level = getCheckLevel(check, value)
-        const thresholds = check.below || check.above
-
-        return (
-          level && {
-            ...check,
-            section: check.section || check.measure.split('.')[0],
-            count,
-            value,
-            level,
-            threshold: thresholds[level.toLowerCase()]
-          }
-        )
-      })
-      .filter(Boolean)
-
-    const errors = results.filter(
-      ({ level }) => level === UploadCheckLevel.Error
-    )
-    const warnings = results.filter(
-      ({ level }) => level === UploadCheckLevel.Warning
+    const results = getCheckResults(
+      uploadChecks.filter(({ failsUpload }) => !failsUpload),
+      this.type,
+      this.summary
     )
 
-    // An error that stops review is shown on its own
-    const stop = errors.find(({ stopsReview }) => stopsReview)
-    if (stop) {
-      return [stop]
-    }
-
-    return [...errors, ...warnings]
+    return [
+      ...results.filter(({ level }) => level === UploadCheckLevel.Error),
+      ...results.filter(({ level }) => level === UploadCheckLevel.Warning)
+    ]
   }
 
   /**
@@ -915,18 +961,6 @@ export class Upload extends BaseModel {
   }
 
   /**
-   * Upload has an error that stops review
-   * Only that error is shown, without any other checks or changes.
-   *
-   * @returns {boolean} Upload has an error that stops review
-   */
-  get isReviewStopped() {
-    const [check] = this.checks
-
-    return check?.level === UploadCheckLevel.Error && Boolean(check.stopsReview)
-  }
-
-  /**
    * Get checks the upload doesn’t pass with an error
    *
    * @returns {Array<UploadCheckResult>} Checks
@@ -938,22 +972,12 @@ export class Upload extends BaseModel {
   /**
    * Upload has a check with an error
    * The user is asked to upload a corrected file, but can continue with this
-   * one, unless the error stops review.
+   * one.
    *
    * @returns {boolean} Upload has a check with an error
    */
   get hasError() {
     return this.checkErrors.length > 0
-  }
-
-  /**
-   * Upload can be approved
-   * Not if it has an error that stops review.
-   *
-   * @returns {boolean} Upload can be approved
-   */
-  get canApprove() {
-    return !this.isReviewStopped
   }
 
   /**
@@ -1231,6 +1255,8 @@ export class Upload extends BaseModel {
       switch (action) {
         case 'submit':
           return this.needsChecking && hasPatients
+        case 'replace':
+          return this.isFailedOrInvalid
         case 'delete':
           return ![UploadStatus.Processing, UploadStatus.Approved].includes(
             this.status
@@ -1242,7 +1268,7 @@ export class Upload extends BaseModel {
 
     switch (action) {
       case 'approve':
-        return this.needsReview && hasPatients && this.canApprove
+        return this.needsReview && hasPatients
       case 'reject':
         // Only a class list from a school can be sent back to it
         return (
@@ -1252,14 +1278,15 @@ export class Upload extends BaseModel {
           hasPatients
         )
       case 'replace':
-        // An upload with an error should be corrected. A class list from a
-        // school is rejected instead, so the school can correct it.
+        // A failed or invalid upload, or one with an error, should be
+        // corrected. A class list from a school is rejected instead, so the
+        // school can correct it.
         return (
-          this.needsReview && this.hasError && !this.uploadedBy?.isSchoolUser
+          (this.isFailedOrInvalid || (this.needsReview && this.hasError)) &&
+          !this.uploadedBy?.isSchoolUser
         )
       case 'delete':
         return ![
-          TeamUploadStatus.Invalid,
           TeamUploadStatus.Requested,
           TeamUploadStatus.Processing,
           TeamUploadStatus.Approved,

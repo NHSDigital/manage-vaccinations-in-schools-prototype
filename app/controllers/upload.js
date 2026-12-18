@@ -447,7 +447,7 @@ export const uploadController = {
       }
 
       let nextPage = '/uploads'
-      if (upload.status === UploadStatus.Invalid) {
+      if ([UploadStatus.Failed, UploadStatus.Invalid].includes(upload.status)) {
         nextPage = upload.uri
       } else if (type === 'request') {
         nextPage = `${upload.school.uri}/uploads`
