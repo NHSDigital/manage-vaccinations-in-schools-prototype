@@ -90,7 +90,7 @@
             }
           }) }}
 
-          {# Why a possible duplicate was matched to a record in Mavis #}
+          {# Why a close match was matched to a record in Mavis #}
           {% if not change.parentChanges and not change.move %}
             {% if change.record.isOutstanding and change.record.matchReason %}
               {{ change.record.matchReason | nhsukMarkdown }}

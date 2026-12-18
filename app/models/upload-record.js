@@ -23,6 +23,40 @@ const DEMOGRAPHICS = {
 }
 
 /**
+ * Fields that can differ in a close match, grouped as Mavis reports them
+ */
+export const CLOSE_MATCH_FIELD_GROUPS = {
+  name: ['firstName', 'lastName'],
+  dob: ['dob'],
+  gender: ['gender'],
+  address: ['address'],
+  nhsNumber: ['nhsn'],
+  yearGroup: ['yearGroup'],
+  registration: ['registrationGroup']
+}
+
+/**
+ * Names of each group of fields, as used in a sentence
+ */
+const CLOSE_MATCH_FIELD_GROUP_NAMES = {
+  name: 'name',
+  dob: 'date of birth',
+  gender: 'gender',
+  address: 'address',
+  nhsNumber: 'NHS number',
+  yearGroup: 'year group',
+  registration: 'registration group'
+}
+
+/**
+ * Format a list of names, for example ‘first name, last name and postcode’
+ *
+ * @param {Array<string>} names - Names
+ * @returns {string} Formatted list
+ */
+const formatNames = (names) => new Intl.ListFormat('en-GB').format(names)
+
+/**
  * Normalise a value, so differences in case and spacing don’t count
  *
  * @param {*} value - Value
@@ -143,14 +177,44 @@ export class UploadRecord extends BaseModel {
   }
 
   /**
-   * Get why a record was matched to a record in Mavis on its demographics
-   * For example, ‘Matched on first name, last name and date of birth.
-   * Postcode does not match.’
+   * Get groups of fields that differ from the record in Mavis
+   *
+   * @returns {Array<string>} Groups of fields (for example, `dob`)
+   */
+  get changedFields() {
+    return Object.keys(CLOSE_MATCH_FIELD_GROUPS).filter((group) =>
+      CLOSE_MATCH_FIELD_GROUPS[group].some((key) => key in this.changes)
+    )
+  }
+
+  /**
+   * Get why a record was matched to a record in Mavis
+   *
+   * - on NHS number, which fields don’t match, as Mavis says, for example
+   *   ‘Matched on NHS number. Name and address do not match.’
+   * - on demographics, which match and which don’t, for example ‘Matched on
+   *   first name, last name and date of birth. Postcode does not match.’
    *
    * @returns {string|undefined} Reason
    */
   get matchReason() {
-    if (this.matchedOn !== UploadRecordMatch.Demographics || !this.patient) {
+    if (!this.patient) {
+      return
+    }
+
+    if (this.matchedOn === UploadRecordMatch.NhsNumber) {
+      const groups = this.changedFields
+      if (groups.length === 0) {
+        return
+      }
+
+      const names = groups.map((group) => CLOSE_MATCH_FIELD_GROUP_NAMES[group])
+      const doesNot = groups.length === 1 ? 'does not' : 'do not'
+
+      return `Matched on NHS number. ${_.upperFirst(formatNames(names))} ${doesNot} match.`
+    }
+
+    if (this.matchedOn !== UploadRecordMatch.Demographics) {
       return
     }
 
@@ -158,8 +222,7 @@ export class UploadRecord extends BaseModel {
     const matched = Object.keys(DEMOGRAPHICS).filter(
       (key) => !unmatched.includes(key)
     )
-    const list = (keys) =>
-      new Intl.ListFormat('en-GB').format(keys.map((key) => DEMOGRAPHICS[key]))
+    const list = (keys) => formatNames(keys.map((key) => DEMOGRAPHICS[key]))
 
     const reason = `Matched on ${list(matched)}.`
     if (unmatched.length === 0) {

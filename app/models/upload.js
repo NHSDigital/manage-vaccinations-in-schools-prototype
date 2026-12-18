@@ -34,6 +34,7 @@ import {
 } from '../utils/string.js'
 
 import { BaseModel } from './base.js'
+import { CLOSE_MATCH_FIELD_GROUPS } from './upload-record.js'
 
 /**
  * @typedef {BaseModelOptions & object} UploadOptions
@@ -68,33 +69,6 @@ import { BaseModel } from './base.js'
  */
 const UNKNOWN_SCHOOL_URN = '888888'
 const HOME_EDUCATED_URN = '999999'
-
-/**
- * Fields that can differ in a close match, grouped as Mavis reports them
- */
-const CLOSE_MATCH_FIELD_GROUPS = {
-  name: ['firstName', 'lastName'],
-  dob: ['dob'],
-  gender: ['gender'],
-  address: ['address'],
-  nhsNumber: ['nhsn'],
-  yearGroup: ['yearGroup'],
-  registration: ['registrationGroup']
-}
-
-/**
- * Get groups of fields that differ between a record in a file and Mavis
- *
- * @param {UploadRecord} [record] - Record in the file
- * @returns {Array<string>} Groups of fields (for example, `dob`)
- */
-function getChangedFields(record) {
-  return Object.keys(CLOSE_MATCH_FIELD_GROUPS).filter((group) =>
-    CLOSE_MATCH_FIELD_GROUPS[group].some(
-      (key) => key in (record?.changes || {})
-    )
-  )
-}
 
 /**
  * Get each group of fields, formatted to show what changes
@@ -146,7 +120,7 @@ function getFieldChanges(record) {
   }
   const uploaded = { ...current, ...record.changes }
 
-  return getChangedFields(record).map((field) => ({
+  return record.changedFields.map((field) => ({
     field,
     before: FIELD_VALUES[field](current),
     after: FIELD_VALUES[field](uploaded)
@@ -791,7 +765,7 @@ export class Upload extends BaseModel {
       .filter(
         (record) =>
           !CLOSE_MATCH_FIELD_GROUPS[field] ||
-          getChangedFields(record).includes(field)
+          record.changedFields.includes(field)
       )
       .map((record) => ({
         patient: record.patient,
