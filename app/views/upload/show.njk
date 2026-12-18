@@ -84,7 +84,8 @@
         }) }}
         <ul>
         {% for key, message in validations %}
-          <li><code>{{ key }}</code> {{ message }}</li>
+          {# Errors for the whole row, rather than a column, have no key #}
+          <li>{% if key %}<code>{{ key }}</code> {% endif %}{{ message }}</li>
         {% endfor %}
         </ul>
       {% endfor %}

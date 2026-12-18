@@ -109,10 +109,61 @@ export function getUploadValidations(outcome, patients) {
 }
 
 /**
+ * Get validation errors for rows with the same child as another row
+ *
+ * As in Mavis, a file can’t include the same child more than once. Rows with
+ * the same NHS number fail validation. Rows without an NHS number are found
+ * once the file is matched with records in Mavis, when they match the same
+ * child. These errors are for the whole row, rather than a column, so have
+ * an empty key.
+ *
+ * @param {Upload} upload - Upload
+ * @returns {object} Validation errors, keyed by row number
+ */
+export function getDuplicateRowValidations(upload) {
+  const rowsByPatient = new Map()
+  for (const [index, { patient_uuid }] of upload.records.entries()) {
+    rowsByPatient.set(patient_uuid, [
+      ...(rowsByPatient.get(patient_uuid) || []),
+      index + 1
+    ])
+  }
+
+  const validations = {}
+  for (const [patient_uuid, rows] of rowsByPatient) {
+    if (rows.length < 2) {
+      continue
+    }
+
+    const patient = Patient.findOne(patient_uuid, upload.context)
+
+    for (const row of rows) {
+      const otherRows = rows
+        .filter((otherRow) => otherRow !== row)
+        .map(String)
+      const list = new Intl.ListFormat('en-GB').format(otherRows)
+      const rowsText = `${otherRows.length === 1 ? 'row' : 'rows'} ${list}`
+
+      validations[row] = patient?.hasMissingNhsNumber
+        ? {
+            '': `The record on this row appears to be a duplicate of ${rowsText}.`
+          }
+        : {
+            CHILD_NHS_NUMBER:
+              'The same NHS number appears multiple times in this file.'
+          }
+    }
+  }
+
+  return validations
+}
+
+/**
  * Generate what an upload would change in Mavis
  *
- * Replaces any changes found in a previous file. Only files that passed
- * validation are compared with records in Mavis. Vaccination records, and
+ * Replaces any changes found in a previous file. A file that includes the
+ * same child more than once is invalid. Only files that passed validation
+ * are compared with records in Mavis. Vaccination records, and
  * files that fail a check (too few records matched to PDS), only include
  * whether each record is new or matches a record in Mavis. Otherwise, finds:
  *
@@ -138,6 +189,10 @@ export function generateUploadChanges(
   upload.contactChanges = {}
   upload.newContactRelationships = []
   upload.archivedContactRelationship_uuids = []
+  upload.validations = {
+    ...upload.validations,
+    ...getDuplicateRowValidations(upload)
+  }
 
   if (!upload.hasPassedChecks) {
     return []
