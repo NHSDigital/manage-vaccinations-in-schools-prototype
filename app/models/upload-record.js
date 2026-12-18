@@ -1,10 +1,6 @@
 import _ from 'lodash'
 
-import {
-  UploadRecordMatch,
-  UploadRecordOutcome,
-  UploadRecordResolution
-} from '../enums.js'
+import { UploadRecordMatch, UploadRecordOutcome } from '../enums.js'
 import { Patient, School } from '../models.js'
 import { stringToBoolean } from '../utils/string.js'
 

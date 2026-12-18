@@ -138,9 +138,7 @@ export function getDuplicateRowValidations(upload) {
     const patient = Patient.findOne(patient_uuid, upload.context)
 
     for (const row of rows) {
-      const otherRows = rows
-        .filter((otherRow) => otherRow !== row)
-        .map(String)
+      const otherRows = rows.filter((otherRow) => otherRow !== row).map(String)
       const list = new Intl.ListFormat('en-GB').format(otherRows)
       const rowsText = `${otherRows.length === 1 ? 'row' : 'rows'} ${list}`
 
@@ -240,17 +238,12 @@ export function processUpload(
     ({ uuid }) => new UploadRecord({ patient_uuid: uuid }, context)
   )
   upload.validations = getUploadValidations(uploadOutcome, patients)
-  upload.records = generateUploadFile(
-    upload,
-    Patient.findAll(context),
-    profile
-  )
+  upload.records = generateUploadFile(upload, Patient.findAll(context), profile)
 
   generateUploadChanges(upload, context, profile)
 
   return upload
 }
-
 
 /**
  * Resolve a close match in an approved upload
