@@ -1,5 +1,4 @@
-import { generateUploadMoves } from '../generators/move.js'
-import { Move, Patient } from '../models.js'
+import { Move } from '../models.js'
 
 /**
  * Get school moves reported by an upload
@@ -37,29 +36,6 @@ export function createMoves(moves, context) {
 }
 
 /**
- * Create school moves reported by an upload
- *
- * Replaces any moves reported by a previous file. Finding moves can change
- * which patients an upload includes (pupils leaving a school are not in its
- * class list), so the upload’s patients are updated too.
- *
- * @param {Upload} upload - Upload
- * @param {object} context - Context
- * @returns {Array<Move>} Saved school moves
- */
-export function createUploadMoves(upload, context) {
-  deleteUploadMoves(upload.id, context)
-
-  const { patient_uuids, moves } = generateUploadMoves(
-    upload,
-    Patient.findAll(context)
-  )
-  upload.patient_uuids = patient_uuids
-
-  return createMoves(moves, context)
-}
-
-/**
  * School move is visible to SAIS teams
  *
  * A move reported by an upload is only visible once that upload needs review
@@ -76,35 +52,3 @@ export function isMoveVisibleToTeam(move) {
 
   return Boolean(move.upload?.movesAreVisibleToTeam)
 }
-
-/**
- * Get patients moving into a school
- *
- * @param {Array<Move>} moves - School moves
- * @param {string} school_id - School ID
- * @returns {Array<Patient>} Patient records
- */
-export function getPatientsMovingIn(moves, school_id) {
-  return moves
-    .filter((move) => move.to_urn === school_id)
-    .map((move) => move.patient)
-    .filter(Boolean)
-}
-
-/**
- * Get patients moving out of a school
- *
- * @param {Array<Move>} moves - School moves
- * @param {string} school_id - School ID
- * @returns {Array<Patient>} Patient records
- */
-export function getPatientsMovingOut(moves, school_id) {
-  return moves
-    .filter((move) => move.from_urn === school_id)
-    .map((move) => move.patient)
-    .filter(Boolean)
-}
-
-/**
- * @import { Upload } from '../models.js'
- */

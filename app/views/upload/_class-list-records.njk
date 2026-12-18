@@ -3,9 +3,10 @@
 {%- from "nhsuk/components/tables/macro.njk" import table %}
 
 {% macro classListRecords(params) %}
-  {% if params.patients.length %}
+  {% if params.changes.length %}
     {% set patientRows = [] %}
-    {% for patient in params.patients %}
+    {% for change in params.changes %}
+      {% set patient = change.patient %}
       {% set patientRows = patientRows | push([
         { html: patient.formatted.fullNameAndNhsn },
         { html: patient.formatted.dob },
@@ -29,6 +30,6 @@
         ],
         rows: patientRows
       })
-    }) | replace('class="nhsuk-details__summary"', 'class="nhsuk-details__summary" data-module="app-sticky"') }}
+    }) }}
   {% endif %}
 {% endmacro %}

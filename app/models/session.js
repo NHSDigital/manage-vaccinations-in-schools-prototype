@@ -1187,9 +1187,9 @@ export class Session extends BaseModel {
    */
   get patientSessions() {
     if (this.context?.patients && this.id) {
-      return PatientSession.findAll(this.context)
-        .filter(({ session }) => session.id === this.id)
-        .filter(({ patient }) => !patient?.pendingChanges?.school_id)
+      return PatientSession.findAll(this.context).filter(
+        ({ session }) => session.id === this.id
+      )
     }
 
     return []

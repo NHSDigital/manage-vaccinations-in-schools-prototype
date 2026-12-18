@@ -1,0 +1,283 @@
+{% from "nhsuk/components/tables/macro.njk" import table with context %}
+{% from "_macros/change.njk" import appChange with context %}
+
+{% extends "_layouts/default.njk" %}
+
+{% if section in ["childRecords", "schoolMoves", "parentContacts"] %}
+  {% set title = __("upload.review." + section + ".title") %}
+{% else %}
+  {% set title = __("upload.records.title") %}
+{% endif %}
+
+{% set canResolve = account.can("resolve", upload) %}
+
+{% block beforeContent %}
+  {{ backLink({
+    href: upload.uri
+  }) }}
+{% endblock %}
+
+{% block content %}
+  {{ heading({
+    caption: upload.titleFor(account),
+    text: title,
+    size: "l"
+  }) }}
+
+  {{ appSectionNavigation({
+    items: tabItems
+  }) if tabItems }}
+
+  {{ heading({
+    caption: {
+      html: __mf("upload.records.results", {
+        from: results.from,
+        to: results.to,
+        count: results.count
+      }),
+      placement: "after"
+    },
+    text: __("upload.records.titles." + ("contacts." if section == "parentContacts" else "") + tab, { school: upload.school.name }) if tab else __("upload.records.table.caption"),
+    level: 2,
+    size: "m"
+  }) }}
+
+  {% if section == "schoolMoves" and canResolve and results.count %}
+    {# Once approved, every move in this tab can be resolved at once #}
+    <form method="post" action="{{ upload.uri }}/moves" novalidate>
+      <input type="hidden" name="type" value="{{ tab }}">
+      {{ appButtonGroup({
+        buttons: [
+          {
+            text: __("upload.resolveMoves.switch.label"),
+            variant: "secondary",
+            name: "decision",
+            value: "switch"
+          },
+          {
+            text: __("upload.resolveMoves.ignore.label"),
+            variant: "secondary",
+            name: "decision",
+            value: "ignore"
+          }
+        ]
+      }) }}
+    </form>
+  {% endif %}
+
+  {#
+    A card for each child: their row in the file, then a table of what
+    changes, with the value in the file next to the value in Mavis
+  #}
+  {% for change in results.page %}
+    {% call card({
+      classes: "app-card--review",
+      feature: true if change.row,
+      heading: {
+        text: "Row " ~ change.row,
+        size: "s",
+        level: 3
+      } if change.row
+    }) %}
+      <div class="nhsuk-grid-row">
+        <div class="nhsuk-grid-column-one-quarter">
+          {{ heading({
+            text: change.patient.fullName,
+            level: 4,
+            size: "s",
+            caption: {
+              html: change.patient.formatted.nhsn,
+              placement: "after"
+            }
+          }) }}
+
+          {# Why a close match was matched to a record in Mavis #}
+          {% if not change.parentChanges and not change.move %}
+            {% if change.record.isOutstanding and change.record.matchReason %}
+              {{ change.record.matchReason | nhsukMarkdown }}
+            {% endif %}
+          {% endif %}
+        </div>
+
+        {% if change.move %}
+          {# School move: the school in the file next to the school in Mavis #}
+          <form class="nhsuk-grid-column-three-quarters" method="post" action="{{ upload.uri }}/moves/{{ change.move.uuid }}" novalidate>
+            {{ table({
+              compact: true,
+              lastRowBorder: true if canResolve else false,
+              head: [
+                {
+                  text: __("upload.records.table.existing"),
+                  width: "one-half"
+                },
+                {
+                  text: __("upload.records.table.uploaded"),
+                  width: "one-half"
+                }
+              ],
+              rows: [[
+                { html: change.move.formatted.from_urn },
+                { html: change.move.formatted.to_urn | highlightDifference(change.move.formatted.from_urn) }
+              ]]
+            }) }}
+
+            {# Once approved, a school move can be resolved #}
+            {{ appButtonGroup({
+              buttons: [
+                {
+                  text: __("upload.resolveMove.switch"),
+                  small: true,
+                  variant: "secondary",
+                  name: "decision",
+                  value: "switch"
+                },
+                {
+                  text: __("upload.resolveMove.ignore"),
+                  small: true,
+                  variant: "secondary",
+                  name: "decision",
+                  value: "ignore"
+                }
+              ]
+            }) if canResolve }}
+          </form>
+        {% elif change.parentChanges %}
+          {#
+            Contact details: a summary list for each parent. Added values are
+            marked as inserted, archived values as deleted, and changed values
+            show the value in Mavis, then the value in the file highlighted.
+          #}
+          <div class="nhsuk-grid-column-three-quarters">
+            {% for parentChange in change.parentChanges %}
+              {% set rows = [] %}
+              {% if parentChange.isNewContact %}
+                {% for contact in parentChange.contactRelationship.activeContacts %}
+                  {% set rows = rows | push({
+                    key: { text: contact.type },
+                    value: { html: '<ins class="app-insertion">' + contact.value + '</ins>' }
+                  }) %}
+                {% endfor %}
+              {% else %}
+                {% for contactChange in parentChange.contactChanges %}
+                  {% if parentChange.isArchivedContact %}
+                    {% set value = '<del class="app-deletion">' + contactChange.before + '</del>' %}
+                  {% elif contactChange.before %}
+                    {% set value = appChange(contactChange.before, contactChange.after) %}
+                  {% else %}
+                    {% set value = '<ins class="app-insertion">' + contactChange.after + '</ins>' %}
+                  {% endif %}
+                  {% set rows = rows | push({
+                    key: { text: contactChange.type },
+                    value: { html: value }
+                  }) %}
+                {% endfor %}
+              {% endif %}
+
+              {{ heading({
+                text: parentChange.contactRelationship.fullNameAndRelationship,
+                level: 5,
+                size: "s"
+              }) }}
+
+              {% if rows.length %}
+                {{ summaryList({
+                  lastRowBorder: false,
+                  rows: rows
+                }) }}
+              {% else %}
+                {{ __("upload.records.noContactDetails") | nhsukMarkdown }}
+              {% endif %}
+            {% endfor %}
+          </div>
+        {% else %}
+        <form class="nhsuk-grid-column-three-quarters" method="post" action="{{ upload.uri }}/records/{{ change.record.patient_uuid }}" novalidate>
+          {% set canResolveRecord = canResolve and change.record.isOutstanding %}
+          {% set rows = [] %}
+          {% for fieldChange in change.fieldChanges %}
+            {% set rows = rows | push([
+              { text: __("upload.records.fields." + fieldChange.field) },
+              { html: fieldChange.before or __("upload.records.notProvided") },
+              { html: (fieldChange.after or __("upload.records.notProvided")) | highlightDifference(fieldChange.before) }
+            ]) %}
+          {% endfor %}
+
+          {% if rows.length %}
+            {{ table({
+              compact: true,
+              firstCellIsHeader: true,
+              lastRowBorder: true if canResolveRecord else false,
+              head: [
+                {
+                  text: __("upload.records.table.value"),
+                  width: "one-quarter"
+                },
+                {
+                  text: __("upload.records.table.existing")
+                },
+                {
+                  text: __("upload.records.table.uploaded")
+                }
+              ],
+              rows: rows
+            }) }}
+          {% elif change.record.isNew or change.record.resolution == UploadRecordResolution.KeptBoth %}
+            {# A new record, with the details that identify the child #}
+            {{ summaryList({
+              lastRowBorder: false,
+              rows: [
+                {
+                  key: { text: __("upload.records.fields.dob") },
+                  value: { text: change.patient.formatted.dob }
+                },
+                {
+                  key: { text: __("upload.records.fields.gender") },
+                  value: { text: change.patient.gender }
+                },
+                {
+                  key: { text: __("upload.records.fields.address") },
+                  value: { html: change.patient.formatted.address }
+                },
+                {
+                  key: { text: __("upload.records.fields.yearGroup") },
+                  value: { text: change.patient.formatted.yearGroup }
+                }
+              ]
+            }) }}
+          {% else %}
+            {{ __("upload.records.unchanged") | nhsukMarkdown }}
+          {% endif %}
+
+          {# Once approved, a close match can be resolved #}
+          {{ appButtonGroup({
+            buttons: [
+              {
+                text: __("upload.resolve.reject.label"),
+                small: true,
+                variant: "secondary",
+                name: "decision",
+                value: "reject"
+              },
+              {
+                text: __("upload.resolve.accept.label"),
+                small: true,
+                variant: "secondary",
+                name: "decision",
+                value: "accept"
+              },
+              {
+                text: __("upload.resolve.keepBoth.label"),
+                small: true,
+                variant: "secondary",
+                name: "decision",
+                value: "keepBoth"
+              } if change.record.canKeepBoth
+            ]
+          }) if canResolveRecord }}
+        </form>
+        {% endif %}
+      </div>
+    {% endcall %}
+  {% endfor %}
+
+  {{ pagination(pages) }}
+{% endblock %}

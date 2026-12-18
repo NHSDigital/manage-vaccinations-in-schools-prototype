@@ -1,6 +1,3 @@
-import { fakerEN_GB as faker } from '@faker-js/faker'
-
-import schoolsData from '../datasets/schools.js'
 import { MoveSource, UploadType } from '../enums.js'
 import { Move } from '../models.js'
 
@@ -10,15 +7,20 @@ import { Move } from '../models.js'
 const UNKNOWN_SCHOOL_URN = '888888'
 
 /**
- * Patient can be given a school move
- * Patients with a pending change to their school are excluded, as that change
- * is reviewed as part of a duplicate record instead
+ * School move needs review by a SAIS team
+ * As in Mavis, moves for new children, and for children without a known
+ * school, are made straight away, so aren’t reported by the upload.
  *
- * @param {Patient} patient - Patient
- * @returns {boolean} Patient can be given a school move
+ * @param {UploadRecord} record - Record in the file
+ * @param {Patient} patient - Patient moving school
+ * @returns {boolean} School move needs review
  */
-function canMove(patient) {
-  return !patient.pendingChanges?.school_id
+function moveNeedsReview(record, patient) {
+  return (
+    !record.isNew &&
+    Boolean(patient.school_id) &&
+    patient.school_id !== UNKNOWN_SCHOOL_URN
+  )
 }
 
 /**
@@ -43,141 +45,6 @@ function generateMove(upload, patient, from_urn, to_urn) {
 }
 
 /**
- * Get IDs of schools with patients, grouped by school phase
- * Home-educated children and children at unknown schools have no phase, so
- * are not included
- *
- * @param {Array<Patient>} patients - Patient records
- * @returns {Map<string, Array<string>>} School IDs, keyed by phase
- */
-function getSchoolIdsByPhase(patients) {
-  const schoolIdsByPhase = new Map()
-
-  for (const school_id of new Set(patients.map(({ school_id }) => school_id))) {
-    const phase = schoolsData.find(({ id }) => id === school_id)?.phase
-    if (phase) {
-      schoolIdsByPhase.set(phase, [
-        ...(schoolIdsByPhase.get(phase) || []),
-        school_id
-      ])
-    }
-  }
-
-  return schoolIdsByPhase
-}
-
-/**
- * Generate school moves found in a class list
- *
- * A class list lists the pupils a school says attend it, in the year groups
- * it was uploaded for. Comparing it with Mavis finds two kinds of move:
- *
- * - Joining: pupils in the class list who Mavis records as attending another
- *   school. These are added to the class list, with a move from their current
- *   school to this one.
- * - Leaving: pupils who Mavis records as attending this school, but who are
- *   missing from the class list. These are removed from the class list, with a
- *   move to an unknown school (a class list doesn’t say where a pupil went).
- *
- * @param {Upload} upload - Class list upload
- * @param {Array<Patient>} patients - All patient records
- * @returns {{ patient_uuids: Array<string>, moves: Array<Move> }} Patient
- *   records in the class list, and moves it reports
- */
-function generateClassListMoves(upload, patients) {
-  const yearGroups = (upload.yearGroups || []).map(Number)
-  const inClassList = new Set(upload.patient_uuids)
-
-  // Pick 1–5 pupils at other schools, in the year groups uploaded for
-  const joining = faker.helpers.arrayElements(
-    patients.filter(
-      (patient) =>
-        canMove(patient) &&
-        patient.school_id !== upload.school_id &&
-        yearGroups.includes(patient.yearGroup)
-    ),
-    { min: 1, max: 5 }
-  )
-
-  // Pick 1–5 pupils at this school
-  const leaving = faker.helpers.arrayElements(
-    patients.filter(
-      (patient) => canMove(patient) && inClassList.has(patient.uuid)
-    ),
-    { min: 1, max: 5 }
-  )
-  const leavingUuids = new Set(leaving.map(({ uuid }) => uuid))
-
-  return {
-    patient_uuids: [
-      ...upload.patient_uuids.filter((uuid) => !leavingUuids.has(uuid)),
-      ...joining.map(({ uuid }) => uuid)
-    ],
-    moves: [
-      ...joining.map((patient) =>
-        generateMove(upload, patient, patient.school_id, upload.school_id)
-      ),
-      ...leaving.map((patient) =>
-        generateMove(upload, patient, upload.school_id, UNKNOWN_SCHOOL_URN)
-      )
-    ]
-  }
-}
-
-/**
- * Generate school moves found in cohort records
- *
- * Child records include each child’s school. Where this differs from the
- * school Mavis records, the child has moved school. Children are moved to
- * another school of the same phase (primary to primary, secondary to
- * secondary), chosen from schools that already have patients so that every
- * move is to a school in Mavis.
- *
- * @param {Upload} upload - Cohort upload
- * @param {Array<Patient>} patients - All patient records
- * @returns {{ patient_uuids: Array<string>, moves: Array<Move> }} Patient
- *   records in the cohort upload (unchanged), and moves it reports
- */
-function generateCohortMoves(upload, patients) {
-  const inCohort = new Set(upload.patient_uuids)
-  const schoolIdsByPhase = getSchoolIdsByPhase(patients)
-
-  // Other schools a patient could move to
-  const getOtherSchoolIds = (patient) => {
-    for (const schoolIds of schoolIdsByPhase.values()) {
-      if (schoolIds.includes(patient.school_id)) {
-        return schoolIds.filter((school_id) => school_id !== patient.school_id)
-      }
-    }
-
-    return []
-  }
-
-  // Pick 3–8 children in the cohort who have another school to move to
-  const moving = faker.helpers.arrayElements(
-    patients.filter(
-      (patient) =>
-        canMove(patient) &&
-        inCohort.has(patient.uuid) &&
-        getOtherSchoolIds(patient).length > 0
-    ),
-    { min: 3, max: 8 }
-  )
-
-  return {
-    patient_uuids: upload.patient_uuids,
-    moves: moving.map((patient) =>
-      generateMove(
-        upload,
-        patient,
-        patient.school_id,
-        faker.helpers.arrayElement(getOtherSchoolIds(patient))
-      )
-    )
-  }
-}
-
-/**
  * Generate school moves found in an upload
  *
  * When a file is uploaded, the records in it are compared with those in
@@ -185,34 +52,82 @@ function generateCohortMoves(upload, patients) {
  * which a SAIS team then reviews. Each move is linked to the upload that
  * reported it, so that school admins and SAIS teams see the same moves.
  *
- * Moves are only found in files that were uploaded and passed validation and
- * data checks. Only class lists and cohort records include a child’s school,
- * so vaccination records never report moves.
+ * Moves are worked out from who is in the file, as Mavis does:
  *
- * Finding moves can change which patients an upload includes (for example,
- * pupils leaving a school are not in its class list), so the upload’s patient
- * records are returned alongside the moves.
+ * - Joining (class lists): children in the class list who Mavis records as
+ *   attending another school
+ * - Leaving (class lists): children Mavis records as attending the school,
+ *   in the year groups uploaded for, who are missing from the class list.
+ *   They move to an unknown school, as a class list doesn’t say where a child
+ *   went.
+ * - Moving (child records): children whose school in the file differs from
+ *   the one in Mavis
+ *
+ * Moves for new children, and children without a known school, aren’t
+ * reported, as Mavis makes them without review.
+ *
+ * Vaccination records don’t include a child’s school, so never report moves.
  *
  * @param {Upload} upload - Upload
  * @param {Array<Patient>} patients - All patient records
- * @returns {{ patient_uuids: Array<string>, moves: Array<Move> }} Patient
- *   records in the upload, and moves it reports
+ * @returns {Array<Move>} School moves
  */
 export function generateUploadMoves(upload, patients) {
-  if (!upload.hasPassedChecks) {
-    return { patient_uuids: upload.patient_uuids, moves: [] }
-  }
+  const patientsByUuid = new Map(
+    patients.map((patient) => [patient.uuid, patient])
+  )
 
   switch (upload.type) {
-    case UploadType.School:
-      return generateClassListMoves(upload, patients)
+    case UploadType.School: {
+      const yearGroups = (upload.yearGroups || []).map(Number)
+      const inClassList = new Set(upload.patient_uuids)
+
+      const joining = upload.records
+        .filter((record) => {
+          const patient = patientsByUuid.get(record.patient_uuid)
+          return (
+            patient.school_id !== upload.school_id &&
+            moveNeedsReview(record, patient)
+          )
+        })
+        .map(({ patient_uuid }) => patientsByUuid.get(patient_uuid))
+
+      const leaving = patients.filter(
+        (patient) =>
+          patient.school_id === upload.school_id &&
+          yearGroups.includes(patient.yearGroup) &&
+          !patient.isPastSchoolYearGroups &&
+          !inClassList.has(patient.uuid)
+      )
+
+      return [
+        ...joining.map((patient) =>
+          generateMove(upload, patient, patient.school_id, upload.school_id)
+        ),
+        ...leaving.map((patient) =>
+          generateMove(upload, patient, upload.school_id, UNKNOWN_SCHOOL_URN)
+        )
+      ]
+    }
     case UploadType.Cohort:
-      return generateCohortMoves(upload, patients)
+      return upload.records
+        .filter((record) => {
+          const patient = patientsByUuid.get(record.patient_uuid)
+          return (
+            record.school_id &&
+            record.school_id !== patient.school_id &&
+            moveNeedsReview(record, patient)
+          )
+        })
+        .map(({ patient_uuid, school_id }) => {
+          const patient = patientsByUuid.get(patient_uuid)
+          return generateMove(upload, patient, patient.school_id, school_id)
+        })
     default:
-      return { patient_uuids: upload.patient_uuids, moves: [] }
+      return []
   }
 }
 
 /**
- * @import { Patient, Upload } from '../models.js'
+ * @import { Patient, Upload, UploadRecord } from '../models.js'
  */

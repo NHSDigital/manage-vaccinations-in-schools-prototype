@@ -1,8 +1,38 @@
 @use "../vendor/nhsuk-frontend" as *;
 
+// Mark text, announcing where it starts and ends to screen readers
+// @link https://developer.mozilla.org/en-US/docs/Web/HTML/Element/mark#accessibility
+@mixin app-marked-text($colour, $label, $text-color: $nhsuk-text-colour) {
+  border-bottom: 3px solid $colour;
+  color: $text-color;
+  background-color: nhsuk-tint($colour, 80%);
+  text-decoration-color: $text-color;
+
+  &::before,
+  &::after {
+    position: absolute;
+
+    width: 1px;
+    height: 1px;
+
+    overflow: hidden;
+
+    clip-path: inset(100%);
+
+    white-space: nowrap;
+  }
+
+  &::before {
+    content: " [#{$label} start] ";
+  }
+
+  &::after {
+    content: " [#{$label} end] ";
+  }
+}
+
 .app-highlight {
-  border-bottom: 3px solid nhsuk-colour("warm-yellow");
-  background-color: nhsuk-tint(nhsuk-colour("warm-yellow"), 80%);
+  @include app-marked-text(nhsuk-colour("warm-yellow"), "highlight");
 
   a & {
     color: $nhsuk-link-colour;
@@ -25,28 +55,15 @@
     color: $nhsuk-focus-text-colour;
     background-color: transparent;
   }
+}
 
-  // Ensure highlight is announced by screen readers
-  // @link https://developer.mozilla.org/en-US/docs/Web/HTML/Element/mark#accessibility
-  &::before,
-  &::after {
-    position: absolute;
+// A value an upload adds
+.app-insertion {
+  @include app-marked-text(nhsuk-colour("green"), "insertion");
+  text-decoration: none;
+}
 
-    width: 1px;
-    height: 1px;
-
-    overflow: hidden;
-
-    clip-path: inset(100%);
-
-    white-space: nowrap;
-  }
-
-  &::before {
-    content: " [highlight start] ";
-  }
-
-  &::after {
-    content: " [highlight end] ";
-  }
+// A value an upload removes
+.app-deletion {
+  @include app-marked-text(nhsuk-colour("grey-3"), "deletion", $nhsuk-secondary-text-colour);
 }

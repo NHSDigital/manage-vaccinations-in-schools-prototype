@@ -1021,6 +1021,7 @@ export const UploadStatus = {
   Invalid: 'Invalid',
   Review: 'Needs review',
   Approved: 'Approved',
+  ApprovedWithIssues: 'Approved, with issues',
   Rejected: 'Rejected'
 }
 
@@ -1028,8 +1029,7 @@ export const UploadStatus = {
  * Outcome of processing an uploaded file
  *
  * - Invalid: a few rows have validation errors
- * - Failed: passes validation but fails data checks
- * - Valid: passes validation and data checks
+ * - Valid: passes validation
  * - WrongFormat: file is not in the chosen format
  *
  * @readonly
@@ -1037,9 +1037,73 @@ export const UploadStatus = {
  */
 export const UploadOutcome = {
   Invalid: 'Invalid',
-  Failed: 'Failed',
   Valid: 'Valid',
   WrongFormat: 'Wrong format'
+}
+
+/**
+ * Outcome for a record in an uploaded file, compared with records in Mavis
+ *
+ * - New: no matching record in Mavis, so approving the upload adds one
+ * - Unchanged: matches a record in Mavis, and nothing would change
+ * - Updated: matches a record in Mavis, which approving the upload updates
+ *   without needing review (for example, adding a missing NHS number)
+ * - CloseMatch: matches a record in Mavis, but some details differ, so needs
+ *   reviewing
+ *
+ * @readonly
+ * @enum {string}
+ */
+export const UploadRecordOutcome = {
+  New: 'New',
+  Unchanged: 'Unchanged',
+  Updated: 'Updated',
+  CloseMatch: 'Close match'
+}
+
+/**
+ * How a record in an uploaded file was matched to a record in Mavis
+ *
+ * - NhsNumber: on NHS number
+ * - Demographics: on name, date of birth and postcode
+ *
+ * @readonly
+ * @enum {string}
+ */
+export const UploadRecordMatch = {
+  NhsNumber: 'NHS number',
+  Demographics: 'Demographics'
+}
+
+/**
+ * How a close match was resolved, once an upload has been approved
+ *
+ * - Accepted: use the values in the file
+ * - Rejected: keep the record in Mavis, so nothing changes
+ * - KeptBoth: add the record in the file as a new record (only for close
+ *   matches not matched on NHS number)
+ *
+ * @readonly
+ * @enum {string}
+ */
+export const UploadRecordResolution = {
+  Accepted: 'Accepted',
+  Rejected: 'Rejected',
+  KeptBoth: 'Kept both'
+}
+
+/**
+ * Level of a check on an upload that may be wrong
+ *
+ * - Warning: the upload can be approved, but should be checked first
+ * - Error: the upload can’t be approved
+ *
+ * @readonly
+ * @enum {string}
+ */
+export const UploadCheckLevel = {
+  Warning: 'Warning',
+  Error: 'Error'
 }
 
 /**
@@ -1058,6 +1122,7 @@ export const TeamUploadStatus = {
   Invalid: UploadStatus.Invalid,
   Review: UploadStatus.Review,
   Approved: UploadStatus.Approved,
+  ApprovedWithIssues: UploadStatus.ApprovedWithIssues,
   Rejected: UploadStatus.Rejected
 }
 

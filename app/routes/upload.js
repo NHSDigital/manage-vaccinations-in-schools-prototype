@@ -35,6 +35,11 @@ router.get(
 )
 router.post('/:upload_id/remove-relationships', upload.removeRelationships)
 
+router.get('/:upload_id/continue', upload.showContinue)
+router.get('/:upload_id/records', upload.listRecords)
+router.post('/:upload_id/records/:patient_uuid', upload.resolveRecord)
+router.post('/:upload_id/moves{/:move_uuid}', upload.resolveMoves)
+
 router.post('/:upload_id/submit', upload.review('submit'))
 router.post('/:upload_id/approve', upload.review('approve'))
 router.post('/:upload_id/delete', upload.review('delete'))

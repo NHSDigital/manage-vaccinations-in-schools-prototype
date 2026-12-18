@@ -13,6 +13,7 @@ import { ContactRelationship } from '../models.js'
 import { today } from '../utils/date.js'
 
 import { generateLastName, generateParentFirstName } from './name.js'
+import { defaultUploadProfile } from './upload-profile.js'
 
 /**
  * Generate an email address based on a person’s name
@@ -338,67 +339,134 @@ export function generateContactRelationshipVariation(contactRelationship) {
 }
 
 /**
- * Generate new contact points for parents of children in an upload
+ * @typedef {object} UploadContactChanges
+ * @property {Array<ContactRelationship>} added - Parents not in Mavis
+ * @property {Record<string, Array<object>>} updated - New contact points for
+ *   parents in Mavis, keyed by contact UUID
+ * @property {Array<string>} archived - UUIDs of parents in Mavis who aren’t
+ *   in the file
+ */
+
+/**
+ * Generate changes to parent contacts found in an upload
  *
- * Picks 1–5 parents who are missing a phone number or email address, and
- * generates the contact points the file adds for them. Only files that passed
- * validation and data checks are compared with records in Mavis, and
- * vaccination records don’t include parent details.
+ * Picks parents whose phone number or email address the file changes,
+ * children with fewer than 2 parents who the file adds a parent for, and
+ * parents who aren’t on their child’s row. How many of each comes from the
+ * profile.
+ *
+ * As in Mavis, approving an upload archives any parent who isn’t on their
+ * child’s row. So a class list without parents’ details archives every
+ * parent of the children in it, but a file of child records without them
+ * archives none.
  *
  * @param {Upload} upload - Upload
  * @param {Array<Patient>} patients - All patients
- * @returns {Record<string, Array<object>>} New contact points, keyed by
- *   contact UUID
+ * @param {UploadProfile} [profile] - Mix of changes
+ * @returns {UploadContactChanges} Changes to parent contacts
  */
-export function generateUploadContactChanges(upload, patients) {
-  if (!upload.hasPassedChecks || upload.type === UploadType.Report) {
-    return {}
+export function generateUploadContactChanges(
+  upload,
+  patients,
+  profile = defaultUploadProfile
+) {
+  // Every parent of a new record is new to Mavis, so only children already in
+  // Mavis can have parents added, updated or archived
+  const inUpload = new Set(
+    upload.records
+      .filter((record) => !record.isNew)
+      .map(({ patient_uuid }) => patient_uuid)
+  )
+  const uploadPatients = patients.filter(
+    (patient) => inUpload.has(patient.uuid) && !patient.isSensitive
+  )
+
+  // Parents in Mavis who are still contacts for the child
+  const getParents = (patient) =>
+    patient.contactRelationships.filter(
+      ({ uuid, activeContacts }) =>
+        patient.contactRelationship_uuids.includes(uuid) &&
+        activeContacts.length > 0
+    )
+
+  if (!profile.file.parentDetails) {
+    return {
+      added: [],
+      updated: {},
+      archived:
+        upload.type === UploadType.School
+          ? uploadPatients.flatMap(getParents).map(({ uuid }) => uuid)
+          : []
+    }
   }
 
-  const inUpload = new Set(upload.patient_uuids)
-  const contactRelationships = patients
-    .filter((patient) => inUpload.has(patient.uuid) && !patient.isSensitive)
-    .flatMap((patient) =>
-      patient.contactRelationships.filter(({ uuid }) =>
-        patient.contactRelationship_uuids.includes(uuid)
-      )
+  // Parents in Mavis whose phone number or email address differs in the file.
+  // As in Mavis, the file’s value replaces the one in Mavis, or is added if
+  // Mavis doesn’t have one.
+  const contactRelationships = uploadPatients.flatMap((patient) =>
+    patient.contactRelationships.filter(({ uuid }) =>
+      patient.contactRelationship_uuids.includes(uuid)
     )
-    .filter(
-      (contactRelationship) =>
-        !contactRelationship.firstActiveContact(ContactType.Phone) ||
-        !contactRelationship.firstActiveContact(ContactType.Email)
-    )
+  )
 
-  const contactChanges = {}
+  const updated = {}
   for (const contactRelationship of faker.helpers.arrayElements(
     contactRelationships,
-    {
-      min: 1,
-      max: 5
-    }
+    profile.contacts.updated
   )) {
     const [firstName, ...lastNames] = contactRelationship.fullName.split(' ')
+    const types = faker.helpers.arrayElements(
+      [ContactType.Phone, ContactType.Email],
+      { min: 1, max: 2 }
+    )
 
-    contactChanges[contactRelationship.uuid] = []
-
-    if (!contactRelationship.firstActiveContact(ContactType.Phone)) {
-      contactChanges[contactRelationship.uuid].push({
-        type: ContactType.Phone,
-        value: generatePhoneNumber()
-      })
-    }
-
-    if (!contactRelationship.firstActiveContact(ContactType.Email)) {
-      contactChanges[contactRelationship.uuid].push({
-        type: ContactType.Email,
-        value: generateEmailAddress(firstName, lastNames.join(' '))
-      })
-    }
+    updated[contactRelationship.uuid] = types.map((type) => ({
+      type,
+      value:
+        type === ContactType.Phone
+          ? generatePhoneNumber()
+          : generateEmailAddress(firstName, lastNames.join(' '))
+    }))
   }
 
-  return contactChanges
+  // Parents in the file who aren’t in Mavis
+  const added = faker.helpers
+    .arrayElements(
+      uploadPatients.filter(
+        (patient) => patient.contactRelationship_uuids.length < 2
+      ),
+      profile.contacts.added
+    )
+    .map((patient) =>
+      generateContactRelationship(patient, false, {
+        sources: [
+          upload.type === UploadType.School
+            ? ContactSource.ClassList
+            : ContactSource.Cohort
+        ],
+        createdAt: upload.uploadedAt
+      })
+    )
+
+  // Parents in Mavis who aren’t on their child’s row
+  const archived = faker.helpers
+    .arrayElements(
+      uploadPatients.filter((patient) =>
+        getParents(patient).some(({ uuid }) => !updated[uuid])
+      ),
+      profile.contacts.archived
+    )
+    .map((patient) =>
+      faker.helpers.arrayElement(
+        getParents(patient).filter(({ uuid }) => !updated[uuid])
+      )
+    )
+    .map(({ uuid }) => uuid)
+
+  return { added, updated, archived }
 }
 
 /**
  * @import { Child, Patient, Upload } from '../models.js'
+ * @import { UploadProfile } from './upload-profile.js'
  */

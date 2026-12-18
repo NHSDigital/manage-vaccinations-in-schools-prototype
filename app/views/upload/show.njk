@@ -1,11 +1,12 @@
-{% from "upload/_patient-records.njk" import patientRecords with context %}
-
 {% extends "_layouts/form.njk" %}
 
-{% set gridColumns = "full" %}
+{% set gridColumns = "three-quarters" %}
 {% set hideConfirmButton = true %}
 {% set status = upload.statusFor(account) %}
 {% set title = upload.titleFor(account) %}
+{% set isReviewing = status in [UploadStatus.Review, UploadStatus.Rejected] %}
+{% set summary = upload.summary %}
+{% set checksBySection = upload.checks | groupby("section") if isReviewing else {} %}
 
 {% block beforeContent %}
   {{ breadcrumb({
@@ -30,53 +31,30 @@
     size: "l"
   }) }}
 
-  {% if upload.needsReview %}
-  <div class="nhsuk-u-reading-width">
-    {{ __("upload.show.approve.description") | nhsukMarkdown }}
-  </div>
-  {% endif %}
-
-  {% set yearGroupChanges = [] %}
-  {% for change in upload.yearGroupChangeCounts %}
-    {% set yearGroupChanges = yearGroupChanges | push(__mf("upload.yearGroupChanges.count", {
-      count: change.count,
-      from: change.from | yearGroup,
-      to: change.to | yearGroup
-    })) %}
-  {% endfor %}
-
   {{ summaryList({
     card: {
       heading: {
         text: __("upload.show.summary"),
         size: "m"
-      },
-      actions: [
-        {
-          text: __("upload.removeRelationships.label"),
-          href: upload.uri + "/bulk-remove-relationships"
-        }
-      ] if status == UploadStatus.Approved and upload.type != UploadType.Report
+      }
     },
     lastRowBorder: false,
     rows: summaryRows(upload, {
-      requested: {},
-      assignees: {},
-      uploadedAt: {} if not upload.isPrivateToSchool else none,
-      uploadedBy: {} if not upload.isPrivateToSchool else none,
       fileName: {
         changeText: __("actions.download"),
         changeLabel: upload.fileName,
         href: "#"
       } if not upload.isPrivateToSchool else none,
+      teamStatus: {},
+      type: {},
       format: {} if not upload.isPrivateToSchool else none,
       school: {},
-      patients: {} if not upload.isPrivateToSchool else none,
       yearGroups: {},
-      yearGroupChanges: {
-        value: yearGroupChanges | nhsukList
-      } if yearGroupChanges.length and not upload.isPrivateToSchool else none,
-      teamStatus: {},
+      patients: {} if not upload.isPrivateToSchool else none,
+      pdsMatches: {} if not upload.isPrivateToSchool else none,
+      requested: {},
+      assignees: {},
+      uploaded: {} if not upload.isPrivateToSchool else none,
       submitted: {},
       approved: {},
       rejected: {},
@@ -84,45 +62,8 @@
     })
   }) }}
 
-  {% if status in [UploadStatus.Review, UploadStatus.Rejected] %}
-    {% if upload.pendingPatients.length %}
-      {% include "upload/_pending-records.njk" %}
-    {% endif %}
-
-    {% if upload.type != UploadType.Report and upload.moves.length %}
-      {% include "upload/_school-moves.njk" %}
-    {% endif %}
-
-    {% if upload.pendingContactRelationships.length %}
-      {% include "upload/_contact-changes.njk" %}
-    {% endif %}
-
-    {{ patientRecords({
-      key: "new",
-      patients: upload.newPatients
-    }) }}
-
-    {{ patientRecords({
-      key: "matched",
-      patients: upload.matchedPatients
-    }) }}
-  {% elif status == UploadStatus.Approved %}
-    {% if upload.pendingPatients.length %}
-      {% include "upload/_pending-records.njk" %}
-    {% endif %}
-
-    {% if upload.type != UploadType.Report and upload.moves.length %}
-      {% include "upload/_school-moves.njk" %}
-    {% endif %}
-
-    {% if upload.pendingContactRelationships.length %}
-      {% include "upload/_contact-changes.njk" %}
-    {% endif %}
-
-    {{ patientRecords({
-      key: "imported",
-      patients: upload.patients
-    }) }}
+  {% if isReviewing or upload.status == UploadStatus.Approved %}
+    {% include "upload/_review.njk" %}
   {% endif %}
 
   {% if status == UploadStatus.Invalid %}
@@ -135,13 +76,6 @@
         size: "m"
       }
     }) %}
-      <div class="nhsuk-u-reading-width">
-        {{ actionLink({
-          text: __("upload.edit.label"),
-          href: upload.uri + "/edit/file"
-        }) }}
-      </div>
-
       {% for row, validations in upload.validations %}
         {{ heading({
           text: "Row " + row,
@@ -150,38 +84,61 @@
         }) }}
         <ul>
         {% for key, message in validations %}
-          <li><code>{{ key }}</code> {{ message }}</li>
+          {# Errors for the whole row, rather than a column, have no key #}
+          <li>{% if key %}<code>{{ key }}</code> {% endif %}{{ message }}</li>
         {% endfor %}
         </ul>
       {% endfor %}
     {% endcall %}
   {% elif status == UploadStatus.Failed %}
-    {% call card({
-      classes: "nhsuk-u-margin-bottom-6",
+    {% set check = upload.failedCheck %}
+    {{ card({
       feature: true,
       heading: {
         text: __("upload.failed.title"),
         classes: "app-card__heading--red",
         level: 2,
         size: "m"
+      },
+      description: {
+        text: __mf("upload.failed.checks." + check.id, {
+          count: check.count,
+          total: upload.records.length,
+          percent: (check.value * 100) | round(1),
+          threshold: (check.threshold * 100) | round
+        })
       }
-    }) %}
-      <div class="nhsuk-u-reading-width">
-        {{ __("upload.failed.description") | nhsukMarkdown }}
-      </div>
-
-      {{ actionLink({
-        text: __("upload.edit.label", upload.type | lower),
-        href: upload.uri + "/edit/file"
-      }) }}
-    {% endcall %}
-
-    {% include "upload/_failed-records.njk" %}
+    }) }}
   {% endif %}
 
-  {% if account.can("approve", upload) and account.can("delete", upload) %}
-    <hr class="nhsuk-section-break nhsuk-section-break--visible nhsuk-section-break--l">
+  {% if account.can("replace", upload) %}
+    {#
+      Failed and invalid uploads, and uploads with an error, should be
+      corrected. Uploads with an error can be continued with anyway.
+    #}
 
+    <div class="nhsuk-button-group">
+      {{ button({
+        text: __("upload.edit.label"),
+        href: upload.uri + "/edit/file"
+      }) }}
+
+      {% if account.can("approve", upload) %}
+        {{ link({
+          text: __("upload.show.decision.continue.label"),
+          href: upload.uri + "/continue"
+        }) }}
+      {% elif account.can("delete", upload) %}
+        {{ button({
+          text: __("upload.delete.label"),
+          variant: "warning",
+          attributes: {
+            formaction: upload.uri + "/delete"
+          }
+        }) }}
+      {% endif %}
+    </div>
+  {% elif (account.can("approve", upload) or account.can("reject", upload)) and account.can("delete", upload) %}
     {{ radios({
       formGroup: {
         classes: "nhsuk-u-width-two-thirds"
@@ -194,7 +151,7 @@
       },
       items: [
         {
-          label: __("upload.show.decision.approve.label", upload.type | lower),
+          label: __("upload.show.decision.approve.label"),
           value: "approve"
         } if account.can("approve", upload),
         {
@@ -220,8 +177,6 @@
       text: __("upload.show.decision.confirm")
     }) }}
   {% elif account.can("delete", upload) %}
-    <hr class="nhsuk-section-break nhsuk-section-break--visible nhsuk-section-break--l">
-
     {{ button({
       text: __("upload.delete.label"),
       variant: "warning",

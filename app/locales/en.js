@@ -29,6 +29,7 @@ export const en = {
     edit: 'Edit',
     review: 'Review',
     update: 'Update',
+    view: 'View',
     archive: 'Archive',
     restore: 'Restore'
   },
@@ -4208,105 +4209,161 @@ export const en = {
     results:
       '{count, plural, =0 {There are no uploads to display} one {Showing <b>{from}</b> to <b>{to}</b> of <b>{count}</b> upload} other {Showing <b>{from}</b> to <b>{to}</b> of <b>{count}</b> uploads}}',
     show: {
-      approve: {
-        description:
-          'Records in Mavis will only be updated when the upload is approved.'
-      },
       decision: {
         title: 'What do you want to do with this upload?',
         confirm: 'Confirm decision',
         approve: {
-          label: 'Approve and add %s to Mavis'
+          label: 'Yes, approve and update records in Mavis'
         },
         reject: {
           label: 'Reject upload',
           hint: 'You can explain why you’re rejecting the upload before confirming your decision. The school will be notified by email.'
         },
         delete: {
-          label: 'Delete upload'
+          label: 'No, delete upload'
+        },
+        continue: {
+          label: 'Or continue with existing upload'
         }
       },
       submit: {
         description:
           'Mavis has compared your spreadsheet with the pupil information already in the service.\n\nReview the differences below to check they’re what you’d expect. If the information looks right, send it to your vaccination team. If you need to make changes, cancel this upload and upload a new spreadsheet.'
       },
-      summary: 'Details',
+      summary: 'File details',
       new: {
-        label: 'New children',
-        title: 'New children (no action needed)',
-        summary:
-          'If you approve the upload, these children will be added to your cohort in Mavis.',
         count:
           '{count, plural, =0 {No new children} one {1 new child} other {# new children}} not currently in Mavis'
+      }
+    },
+    records: {
+      title: 'Records in this upload',
+      results:
+        '{count, plural, =0 {No records} one {Showing <b>{from}</b> to <b>{to}</b> of <b>{count}</b> record} other {Showing <b>{from}</b> to <b>{to}</b> of <b>{count}</b> records}}',
+      table: {
+        caption: 'Records',
+        value: 'Value',
+        uploaded: 'Uploaded record',
+        existing: 'Existing record'
       },
-      partial: {
-        label: 'Close matches to children already in Mavis',
-        title: 'Close matches to children already in Mavis (needs review)',
-        summary: 'Review each one and choose which record to keep in Mavis.',
-        count:
-          '{count, plural, =0 {No close matches} one {1 close match} other {# close matches}} to children already in Mavis',
-        decision: {
-          label: 'Decision',
-          title: 'Which changes do you want to keep for {{patient.fullName}}?',
-          duplicate: {
-            label: 'Use uploaded'
-          },
-          archived: {
-            label: 'This record was previously archived.\n%s.'
-          },
-          original: {
-            label: 'Keep existing'
-          },
-          both: {
-            label: 'Keep both'
-          },
-          restore: {
-            label: 'Restore record'
-          },
-          ignore: {
-            label: 'Keep archived'
-          }
+      tabs: {
+        new: 'New records',
+        updated: 'Updated records',
+        possibleDuplicate: 'Duplicate records',
+        changesToReview: 'Records with changes'
+      },
+      titles: {
+        new: 'New records',
+        updated: 'Updated records already in Mavis',
+        possibleDuplicate: 'Possible duplicate records to review',
+        changesToReview: 'Records with changes to review',
+        joining: 'Children joining {{school}}',
+        leaving: 'Children leaving {{school}}',
+        toSchool: 'Children moving to another school',
+        toUnknownSchool: 'Children moving to an unknown school',
+        toHomeEducated: 'Children moving to home education',
+        contacts: {
+          added: 'New parent contacts',
+          updated: 'Updated parent contacts',
+          archived: 'Parent contacts not in the file'
         }
       },
-      matched: {
-        label: 'Children already in Mavis',
-        title: 'Children already in Mavis (no action needed)',
-        summary:
-          'If you approve the upload, any additional information for these children will be added to their records in Mavis.',
-        count:
-          '{count, plural, =0 {No children} one {1 child} other {# children}} already in Mavis'
+      types: {
+        joining: 'Joining school',
+        leaving: 'Leaving school',
+        toSchool: 'Moving to another school',
+        toUnknownSchool: 'Moving to an unknown school',
+        toHomeEducated: 'Moving to home education',
+        added: 'New contacts',
+        updated: 'Updated contacts',
+        archived: 'Archived contacts'
       },
-      imported: {
-        label: 'Uploaded children',
-        count:
-          '{count, plural, =0 {No children} one {1 child} other {# children}}'
+      notProvided: 'Not provided',
+      noContactDetails: 'No contact details',
+      unchanged: 'No changes',
+      fields: {
+        name: 'Name',
+        dob: 'Date of birth',
+        gender: 'Gender',
+        address: 'Address',
+        nhsNumber: 'NHS number',
+        yearGroup: 'Year group',
+        registration: 'Registration group'
+      }
+    },
+    resolve: {
+      accept: {
+        label: 'Use uploaded record',
+        success: 'Changes to {{name}}’s record accepted'
       },
-      moves: {
-        label: 'School moves',
-        title: 'School moves (needs review)',
-        summary:
-          'The upload will change the school of the children listed below. Children present in the class list will be moved into the school, and those who are not in the class list will be moved out of the school.',
-        count:
-          '{count, plural, =0 {No school moves} one {1 school move} other {# school moves}}',
-        decision: {
-          label: 'Decision',
-          title: 'Accept school move for {{patient.fullName}}?',
-          accept: {
-            label: 'Accept move'
-          },
-          ignore: {
-            label: 'Ignore move'
-          }
-        }
+      reject: {
+        label: 'Keep existing record',
+        success: '{{name}}’s existing record kept'
       },
-      contacts: {
-        label: 'New parent contacts',
-        title: 'New parent contacts (no action needed)',
-        summary:
-          'If you approve the upload, new contacts will be added to existing records.',
-        count:
-          '{count, plural, =0 {No parent contacts} one {1 new parent contact} other {# new parent contacts}}',
-        uploaded: 'New parent contacts'
+      keepBoth: {
+        label: 'Keep both records',
+        success: 'New record created for {{name}}'
+      }
+    },
+    resolveMove: {
+      switch: 'Confirm move',
+      ignore: 'Ignore move'
+    },
+    resolveMoves: {
+      switch: {
+        label: 'Confirm all moves',
+        success:
+          '{count, plural, one {1 school move} other {# school moves}} confirmed'
+      },
+      ignore: {
+        label: 'Ignore all moves',
+        success:
+          '{count, plural, one {1 school move} other {# school moves}} ignored'
+      }
+    },
+    continue: {
+      title: 'Are you sure you want to continue with this upload?',
+      description:
+        'If you approve this upload, Mavis will add and update records using this file, including the information that caused {count, plural, one {this error} other {these errors}}.\n\nPossible duplicates, records with changes and school moves will still need to be reviewed after the upload is approved. Approving the upload cannot be undone.',
+      confirm: 'Yes, approve and update records in Mavis',
+      cancel: 'No, return to upload'
+    },
+    review: {
+      checks: {
+        'close-matches':
+          'This is an unusually high number of possible duplicates and records with changes to review.',
+        'close-matches-name':
+          'This is a high number of records where the name does not match.',
+        'close-matches-dob':
+          'This is a high number of records where the date of birth does not match.',
+        'close-matches-gender':
+          'This is a high number of records where the gender does not match.',
+        'close-matches-address':
+          'This is a high number of records where the address does not match.',
+        'close-matches-nhs-number':
+          'This is a high number of records where the NHS number does not match.',
+        'close-matches-year-group':
+          'This is a high number of records where the year group does not match.',
+        'close-matches-registration':
+          'This is a high number of records where the registration group does not match.',
+        'school-moves-joining':
+          'This is a high number of children joining the school.',
+        'school-moves-leaving':
+          'This is a high number of children leaving the school.',
+        'school-moves': 'This upload includes a high number of school moves.'
+      },
+      childRecords: {
+        title: 'Child records'
+      },
+      schoolMoves: {
+        title: 'School moves'
+      },
+      parentContacts: {
+        title: 'Parent contacts'
+      },
+      actions: {
+        issues: 'Review issues',
+        moves: 'Review moves'
       }
     },
     new: {
@@ -4370,17 +4427,17 @@ export const en = {
       cancel: 'Cancel',
       success: 'Relationships removed'
     },
+    failed: {
+      title: 'Too many records could not be matched',
+      checks: {
+        'pds-matches':
+          'The records could not be uploaded as an unusually low number of records were matched to PDS (spine). PDS matched only {count} of {total} records, a {percent}% match rate. At least {threshold}% need to match.\n\nCheck your file, then upload it again.'
+      }
+    },
     invalid: {
       title: 'There are problems with your spreadsheet',
       description:
         'We could not upload the spreadsheet because some information is missing or in the wrong format.\n\nFix the problems listed below in your spreadsheet, then upload it again.'
-    },
-    failed: {
-      title: 'Too many records could not be matched',
-      description:
-        'The records could not be uploaded as an unusually low number of records were matched to PDS (spine). PDS successfully matched only 60 records, a 10% match rate.\n\nReview your file and try uploading it again.',
-      count:
-        '{count, plural, =0 {No unmatched records} one {1 unmatched record} other {# unmatched records}}'
     },
     created: {
       label: 'Uploaded'
@@ -4416,7 +4473,7 @@ export const en = {
       label: 'Rejected'
     },
     fileName: {
-      label: 'File'
+      label: 'File name'
     },
     requestedBy: {
       label: 'Requested by'
@@ -4447,6 +4504,9 @@ export const en = {
     },
     patients: {
       label: 'Records'
+    },
+    pdsMatches: {
+      label: 'PDS matches'
     },
     yearGroupChanges: {
       label: 'Year group changes',

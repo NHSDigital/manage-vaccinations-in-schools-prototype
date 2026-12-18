@@ -1,13 +1,22 @@
 import wizard from '@x-govuk/govuk-prototype-wizard'
 
-import { UploadFormat, UploadStatus, UploadType } from '../enums.js'
+import {
+  UploadFormat,
+  UploadRecordResolution,
+  UploadStatus,
+  UploadType
+} from '../enums.js'
 import { Upload } from '../models.js'
 import { getDateValueDifference, today } from '../utils/date.js'
 import { deleteUploadMoves } from '../utils/moves.js'
 import { getResults, getPagination } from '../utils/pagination.js'
 import { saveAndRedirect } from '../utils/redirect.js'
 import { formatYearGroup } from '../utils/string.js'
-import { getUploadOutcome, processUpload } from '../utils/upload.js'
+import {
+  getUploadOutcome,
+  processUpload,
+  resolveUploadRecord
+} from '../utils/upload.js'
 import { getFilterParams } from '../utils/url.js'
 
 export const uploadController = {
@@ -62,6 +71,179 @@ export const uploadController = {
     }
 
     return response.render(`upload/${view}`)
+  },
+
+  /**
+   * List records in a part of an upload’s review screen, with the changes
+   * approving it would make (or, once approved, the changes it made)
+   *
+   * @type {RequestHandler<Record<string, string>>}
+   */
+  listRecords(request, response) {
+    const { __, account, upload } = response.locals
+
+    if (!upload?.isVisibleTo(account)) {
+      return response.redirect('/uploads')
+    }
+
+    const { section } = request.query
+    let { tab } = request.query
+
+    // Child records have a tab for each outcome, school moves a tab for each
+    // type of move, and parent contacts a tab for new, updated and archived
+    // contacts.
+    // Once all the issues in an approved upload have been reviewed, there are
+    // no possible duplicates or records with changes left, so no tabs for them.
+    const isReviewed = (value) =>
+      upload.status === UploadStatus.Approved &&
+      ['possibleDuplicate', 'changesToReview'].includes(value) &&
+      upload.summary.childRecords[value] === 0
+    const outcomes = ['new', 'updated', 'possibleDuplicate', 'changesToReview']
+
+    const tabsBySection = {
+      childRecords: {
+        tabs: outcomes.filter((value) => !isReviewed(value)),
+        counts: upload.summary.childRecords,
+        labels: 'upload.records.tabs'
+      },
+      schoolMoves: {
+        tabs: upload.moveTypes,
+        counts: upload.summary.schoolMoves,
+        labels: 'upload.records.types'
+      },
+      parentContacts: {
+        tabs: ['added', 'updated', 'archived'],
+        counts: upload.summary.parentContacts,
+        labels: 'upload.records.types'
+      }
+    }
+
+    if (tabsBySection[section]) {
+      const { tabs, counts, labels } = tabsBySection[section]
+
+      if (!tabs.includes(tab)) {
+        tab = tabs.find((value) => counts[value] > 0) || tabs[0]
+      }
+
+      response.locals.tab = tab
+      response.locals.tabItems = tabs.map((value) => ({
+        text: __(`${labels}.${value}`),
+        href:
+          value !== tab &&
+          `${upload.uri}/records?section=${section}&tab=${value}`,
+        current: value === tab,
+        badge: { text: String(counts[value]) }
+      }))
+    }
+
+    const changes = upload.findSectionChanges(section, tab)
+
+    response.locals.section = section
+    response.locals.results = getResults(changes, request.query, 40)
+    response.locals.pages = getPagination(changes, request.query, 40)
+
+    return response.render('upload/records')
+  },
+
+  /**
+   * Resolve a close match in an approved upload: accept the changes, keep
+   * the record in Mavis, or keep both
+   *
+   * @type {RequestHandler<Record<string, string>>}
+   */
+  resolveRecord(request, response) {
+    const { patient_uuid } = request.params
+    const { decision } = request.body
+    const { data } = request.session
+    const { __, account, upload } = response.locals
+
+    const record = upload.findRecord(patient_uuid)
+    const resolution = {
+      accept: UploadRecordResolution.Accepted,
+      reject: UploadRecordResolution.Rejected,
+      keepBoth: UploadRecordResolution.KeptBoth
+    }[decision]
+
+    const canResolve =
+      account.can('resolve', upload) &&
+      record?.isOutstanding &&
+      resolution &&
+      (resolution !== UploadRecordResolution.KeptBoth || record.canKeepBoth)
+
+    if (canResolve) {
+      resolveUploadRecord(upload, record, resolution, data)
+
+      request.flash(
+        'success',
+        __(`upload.resolve.${decision}.success`, {
+          name: record.patient.fullName
+        })
+      )
+    }
+
+    return saveAndRedirect(
+      request,
+      response,
+      request.get('Referrer') || upload.uri
+    )
+  },
+
+  /**
+   * Resolve school moves in an approved upload: confirm or ignore one move,
+   * or all moves of a type (for example, all children leaving the school)
+   *
+   * @type {RequestHandler<Record<string, string>>}
+   */
+  resolveMoves(request, response) {
+    const { move_uuid } = request.params
+    const { decision, type } = request.body
+    const { data } = request.session
+    const { __, __mf, account, upload } = response.locals
+
+    const moves = move_uuid
+      ? upload.moves.filter(({ uuid }) => uuid === move_uuid)
+      : upload.findSectionChanges('schoolMoves', type).map(({ move }) => move)
+
+    if (account.can('resolve', upload) && moves.length > 0) {
+      for (const move of moves) {
+        if (decision === 'ignore') {
+          move.ignore(move.uuid, data)
+        } else {
+          move.switch(move.uuid, data)
+        }
+      }
+
+      request.flash(
+        'success',
+        move_uuid
+          ? __(`move.${decision}.success`, { move: moves[0] })
+          : __mf(`upload.resolveMoves.${decision}.success`, {
+              count: moves.length
+            })
+      )
+    }
+
+    return saveAndRedirect(
+      request,
+      response,
+      request.get('Referrer') || upload.uri
+    )
+  },
+
+  /**
+   * Confirm continuing with an upload with an error, rather than uploading a
+   * corrected file
+   *
+   * @type {RequestHandler<Record<string, string>>}
+   */
+  showContinue(request, response) {
+    const { account, upload } = response.locals
+
+    if (!account.can('replace', upload) || !account.can('approve', upload)) {
+      return response.redirect(upload.uri)
+    }
+
+    return response.render('upload/continue')
   },
 
   /**
@@ -439,10 +621,15 @@ export const uploadController = {
     return (request, response) => {
       const { upload_id } = request.params
       const { data } = request.session
-      const { __, account } = response.locals
+      const { __, account, upload } = response.locals
 
       if (type === 'decision') {
         type = request.body.decision
+      }
+
+      // Uploads with an error that stops review can’t be approved
+      if (type === 'approve' && !account.can('approve', upload)) {
+        return response.redirect(upload.uri)
       }
 
       if (type === 'delete') {

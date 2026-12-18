@@ -28,13 +28,11 @@ const UploadFlow = {
 const FLOW_STATUSES = {
   [UploadFlow.Team]: [
     UploadStatus.Invalid,
-    UploadStatus.Failed,
     UploadStatus.Review,
     UploadStatus.Approved
   ],
   [UploadFlow.School]: [
     UploadStatus.Invalid,
-    UploadStatus.Failed,
     UploadStatus.Pending,
     UploadStatus.Review,
     UploadStatus.Approved,
@@ -43,7 +41,6 @@ const FLOW_STATUSES = {
   [UploadFlow.Requested]: [
     UploadStatus.Requested,
     UploadStatus.Invalid,
-    UploadStatus.Failed,
     UploadStatus.Pending,
     UploadStatus.Review,
     UploadStatus.Approved,
@@ -54,7 +51,6 @@ const FLOW_STATUSES = {
 const STATUS_WEIGHTS = {
   [UploadStatus.Requested]: 3,
   [UploadStatus.Invalid]: 1,
-  [UploadStatus.Failed]: 1,
   [UploadStatus.Pending]: 3,
   [UploadStatus.Review]: 8,
   [UploadStatus.Approved]: 8,
@@ -165,13 +161,10 @@ export function generateUpload(
     ...(isUploaded && {
       uploadedAt,
       uploadedBy_uid: uploader.uid,
-      patient_uuids
+      records: patient_uuids.map((patient_uuid) => ({ patient_uuid }))
     }),
     ...(status === UploadStatus.Invalid && {
       validations: getUploadValidations(UploadStatus.Invalid)
-    }),
-    ...(status === UploadStatus.Failed && {
-      hasFailed: true
     }),
     ...(isSubmitted && {
       submittedAt,

@@ -349,7 +349,7 @@ export function formatCode(string, shouldNoWrap = false) {
  * joiner to prevent telephone format detection
  *
  * @param {string} string - String
- * @param {boolean} isInvalid - Is invalid record
+ * @param {boolean} [isInvalid] - Is invalid record
  * @returns {string|undefined|null} Formatted HTML
  */
 export function formatNhsNumber(string, isInvalid) {

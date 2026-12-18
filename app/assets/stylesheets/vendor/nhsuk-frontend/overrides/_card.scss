@@ -1,7 +1,7 @@
 @use "../core" as *;
 
 // Prevent forced bottom margin
-.nhsuk-card-group {
+.nhsuk-card-group:not(:last-child) {
   row-gap: nhsuk-spacing(5);
   margin-bottom: nhsuk-spacing(7);
 
@@ -12,4 +12,13 @@
 
 .nhsuk-card-group__item .nhsuk-card {
   margin-bottom: 0;
+}
+
+// Remove bottom margin on button group
+.nhsuk-card {
+  .nhsuk-button-group .nhsuk-button {
+    @include nhsuk-media-query($from: tablet) {
+      margin-bottom: 0;
+    }
+  }
 }

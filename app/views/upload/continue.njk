@@ -1,0 +1,51 @@
+{% extends "_layouts/form.njk" %}
+
+{% set formAction = upload.uri + "/approve" %}
+{% set title = __("upload.continue.title") %}
+{% set errors = upload.checkErrors %}
+
+{% block beforeContent %}
+  {{ backLink({
+    href: upload.uri
+  }) }}
+{% endblock %}
+
+{% block form %}
+  {{ heading({
+    caption: upload.titleFor(account),
+    text: title,
+    size: "l"
+  }) }}
+
+  <div class="nhsuk-u-reading-width">
+    {% for check in errors %}
+      <p class="nhsuk-body">
+        {{ __mf("upload.review.checks." + check.id, {
+          count: check.count,
+          total: upload.summary.records,
+          percent: (check.value * 100) | round(1),
+          threshold: (check.threshold * 100) | round
+        }) }}
+      </p>
+    {% endfor %}
+
+    {{ __mf("upload.continue.description", { count: errors.length }) | nhsukMarkdown }}
+  </div>
+{% endblock %}
+
+{% block afterForm %}
+  {{ appButtonGroup({
+    buttons: [
+      {
+        text: __("upload.continue.confirm"),
+        variant: "warning"
+      }
+    ],
+    links: [
+      {
+        text: __("upload.continue.cancel"),
+        href: upload.uri
+      }
+    ]
+  }) }}
+{% endblock %}
