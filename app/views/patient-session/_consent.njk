@@ -7,7 +7,7 @@
       text: reply.fullNameAndRelationship,
       caption: {
         text:
-          ("Phone: " + phoneNumbers | join(", ")) if phoneNumbers.length else ("Email: " + emailAddresses | join(", ")),
+          ("Phone: " + phoneNumbers | join(", ")) if phoneNumbers.length else (("Email: " + emailAddresses | join(", ")) if emailAddresses.length else "No contact details"),
         placement: "end"
       },
       level: 4
@@ -30,7 +30,7 @@
         {
           text: __("reply.follow-up.label"),
           href: reply.uri + "/edit/follow-up?referrer=" + referrer
-        } if not reply.hasConfirmedRefusal and not reply.hasGivenConsent,
+        } if not reply.hasConfirmedRefusal and not reply.hasGivenConsent and not reply.hasSelfConsent,
         {
           text: __("reply.invalidate.label"),
           href: reply.uri + "/edit/invalidate?referrer=" + referrer
@@ -73,14 +73,15 @@
     {{ patientProgramme.consentDescription | nhsukMarkdown }}
   {% endif %}
 
-  {# Record a new consent response #}
-  {% if not patientProgramme.isVaccinated and not patientProgramme.patient.isPost16 %}
+  {# Record a new consent response, only from the young person if parents aren’t asked #}
+  {% set isSelfConsentOnly = not patientProgramme.usesParentalConsent %}
+  {% if not patientProgramme.isVaccinated %}
     <div class="app-action-link-with-description">
       {{ actionLink({
-        text: __("reply.new.title"),
+        text: __("reply.new.selfConsent.title") if isSelfConsentOnly else __("reply.new.title"),
         href: patientProgramme.uri + "/replies/new?session_id=" + session.id + "&referrer=" + referrer
       }) }}
-      {{ __("reply.new.description") | nhsukMarkdown }}
+      {{ (__("reply.new.selfConsent.description", { patient: patientProgramme.patient }) if isSelfConsentOnly else __("reply.new.description")) | nhsukMarkdown }}
     </div>
   {% endif %}
 

@@ -1,6 +1,8 @@
 {% extends "_layouts/form.njk" %}
 
-{% set title = __("reply.alreadyVaccinated.title") %}
+{% set title = __("reply.alreadyVaccinated.title", {
+  patient: reply.patient
+}) %}
 
 {% block form %}
   {{ heading({

@@ -9,7 +9,7 @@ import {
   ReplyRefusal,
   VaccineCriteria
 } from '../enums.js'
-import { Consent } from '../models.js'
+import { Consent, Reply } from '../models.js'
 import { today } from '../utils/date.js'
 import {
   generateHealthAnswers,
@@ -37,6 +37,8 @@ import {
  *   for MMR
  * @param {boolean} [overrides.needsTriage] - Answers to health questions do (or
  *   do not) need triage
+ * @param {ReplyRefusal} [overrides.refusalReason] - Reason for refusing, if the
+ *   decision is to refuse
  * @returns {Consent|undefined} Consent
  */
 export function generateConsent(
@@ -114,7 +116,8 @@ export function generateConsent(
 
   const healthAnswers = generateHealthAnswers(vaccine, healthCondition)
   const triageNote = generateTriageNote(healthAnswers, healthCondition)
-  const refusalReason = getRefusalReason(programme.type, decision)
+  const refusalReason =
+    overrides.refusalReason ?? getRefusalReason(programme.type, decision)
 
   // If decision is declined then a follow-up consultation was requested
   const hasRequestedConsultation =
@@ -200,5 +203,62 @@ export function generateConsent(
 }
 
 /**
- * @import { ContactRelationship, PatientSession } from '../models.js'
+ * Generate a young person’s own consent response, recorded in person by a
+ * nurse at the start of a session
+ *
+ * Health answers are all ‘No’, so the response doesn’t need triage
+ *
+ * @param {PatientSession} patientSession - Patient session
+ * @param {User} nurse - Nurse recording the response
+ * @param {object} [overrides] - Choices to make instead of leaving them to chance
+ * @param {ReplyDecision} [overrides.decision] - Decision: given or refused
+ * @returns {Reply} Consent response
+ */
+export function generateSelfConsent(patientSession, nurse, overrides = {}) {
+  const child = patientSession.patient
+  const programme = patientSession.programme
+  const session = patientSession.session
+
+  const decision =
+    overrides.decision ??
+    faker.helpers.weightedArrayElement([
+      { value: ReplyDecision.Given, weight: 9 },
+      { value: ReplyDecision.Refused, weight: 1 }
+    ])
+  const hasGivenConsent = decision === ReplyDecision.Given
+
+  const isFluProgramme = programme.type === ProgrammeType.Flu
+  const vaccineCriteria = isFluProgramme
+    ? VaccineCriteria.Intranasal
+    : VaccineCriteria.Injection
+  const vaccine = programme.vaccines.find(
+    ({ method }) => method === vaccineCriteria
+  )
+
+  // Recorded just before the young person is registered and vaccinated, but
+  // never in the future (for a session happening today)
+  const sessionStartAt = new Date(session.date)
+  sessionStartAt.setMinutes(sessionStartAt.getMinutes() - 15)
+  const createdAt = sessionStartAt < today() ? sessionStartAt : today()
+
+  return new Reply({
+    createdAt,
+    createdBy_uid: nurse.uid,
+    child,
+    patient_uuid: child.uuid,
+    decision,
+    method: ReplyMethod.InPerson,
+    hasSelfConsent: true,
+    ...(hasGivenConsent && {
+      healthAnswers: generateHealthAnswers(vaccine, null),
+      ...(isFluProgramme && { hasConsentForAlternativeVaccine: true })
+    }),
+    ...(!hasGivenConsent && { refusalReason: ReplyRefusal.Personal }),
+    programme_id: programme.id,
+    session_id: session.id
+  })
+}
+
+/**
+ * @import { ContactRelationship, PatientSession, User } from '../models.js'
  */

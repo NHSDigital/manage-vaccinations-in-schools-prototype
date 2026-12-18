@@ -3,6 +3,7 @@ import _ from 'lodash'
 
 import { ordinal } from './utils/number.js'
 import {
+  formatHealthQuestionForYoungPerson,
   formatHighlight,
   formatList,
   formatMarkdown,
@@ -32,6 +33,15 @@ export default (env) => {
       return array
     }
   }
+
+  /**
+   * Word a health question for a young person giving their own answers
+   *
+   * @param {string} question - Health question
+   * @returns {string} Health question about ‘the young person’
+   */
+  filters.healthQuestionForYoungPerson = (question) =>
+    formatHealthQuestionForYoungPerson(question)
 
   /**
    * Highlight

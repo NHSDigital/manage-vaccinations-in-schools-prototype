@@ -2,7 +2,8 @@
 
 {% if reply.hasSelfConsent %}
   {% set title = __("reply.decision.title.Child", {
-    programme: reply.programme
+    programme: reply.programme,
+    patient: reply.patient
   }) %}
 {% else %}
   {% set title = __("reply.decision.title.ContactRelationship", {
@@ -20,7 +21,7 @@
     fieldset: {
       legend: {
         caption: reply.patient.fullName,
-        heading: title,
+        heading: title | safe,
         size: "l"
       }
     },
@@ -48,7 +49,7 @@
         conditional: {
           html: radios({
             fieldset: {
-              legend: __("reply.hasConsentForAlternativeVaccine.mmr.title")
+              legend: __("reply.hasConsentForAlternativeVaccine.mmr.title", { patient: reply.patient })
             },
             hint: __("reply.hasConsentForAlternativeVaccine.mmr.hint"),
             items: [
@@ -71,11 +72,11 @@
       },
       {
         divider: "or"
-      },
+      } if not reply.hasSelfConsent,
       {
         label: __('reply.decision.noResponse.label'),
         value: ReplyDecision.NoResponse
-      }
+      } if not reply.hasSelfConsent
     ],
     decorate: "reply.decision"
   }) }}

@@ -16,7 +16,7 @@
 
   {{ radios({
     fieldset: {
-      legend: __("patientSession.gillick.q1.label")
+      legend: __("patientSession.gillick.q1.label", { patient: patient })
     },
     inline: true,
     items: getBooleanItems(),
@@ -25,7 +25,7 @@
 
   {{ radios({
     fieldset: {
-      legend: __("patientSession.gillick.q2.label")
+      legend: __("patientSession.gillick.q2.label", { patient: patient })
     },
     inline: true,
     items: getBooleanItems(),
@@ -34,7 +34,7 @@
 
   {{ radios({
     fieldset: {
-      legend: __("patientSession.gillick.q3.label")
+      legend: __("patientSession.gillick.q3.label", { patient: patient })
     },
     inline: true,
     items: getBooleanItems(),
@@ -43,7 +43,7 @@
 
   {{ radios({
     fieldset: {
-      legend: __("patientSession.gillick.q4.label")
+      legend: __("patientSession.gillick.q4.label", { patient: patient })
     },
     inline: true,
     items: getBooleanItems(),
@@ -52,7 +52,7 @@
 
   {{ radios({
     fieldset: {
-      legend: __("patientSession.gillick.q5.label")
+      legend: __("patientSession.gillick.q5.label", { patient: patient })
     },
     inline: true,
     items: getBooleanItems(),

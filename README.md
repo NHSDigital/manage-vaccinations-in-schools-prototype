@@ -73,26 +73,42 @@ After creating all of the randomised data, `lib/create-data.js` calls `createSce
 A research session gathers scenario links into a single page that researchers can share with
 participants, at `/scenarios/research/<tag>`. All sessions are listed at `/scenarios/research`.
 
-1. Define the session in `lib/scenarios/research-sessions.js`, keyed by a URL-friendly tag:
+1. Add a tag for the session to `ResearchSessionTag` in `lib/scenarios/research-sessions.js`.
+   Its value is used in the session's URL, so make it a URL-friendly slug:
 
    ```js
-   'consent-expiry': {
+   export const ResearchSessionTag = {
+     ConsentExpiry: 'consent-expiry'
+   }
+   ```
+
+2. Define the session in the same file, keyed by its tag:
+
+   ```js
+   [ResearchSessionTag.ConsentExpiry]: {
      title: 'Expiring consent in Mavis', // shown to participants
+     purpose: ResearchSessionPurpose.UserResearch, // or ResearchSessionPurpose.Walkthrough, e.g. for a demo
      description: 'What the research is about.', // shown to participants; Markdown allowed
      startDate: '2026-11-16', // sessions are listed latest first
      fixedLinks: [{ label: 'Sessions', href: '/sessions' }] // optional, for pages no scenario creates
    }
    ```
 
-2. Tag scenario links for the session with `researchTags`. A link can be tagged for several
-   sessions, each with its own optional participant-facing `label`:
+3. Tag scenario links for the session with `researchTags`, importing `ResearchSessionTag` from
+   `lib/scenarios/research-sessions.js`. A link can be tagged for several sessions, each with its
+   own optional participant-facing `label`:
 
    ```js
    links: [
      {
        label: 'Consent given last year, expired 2 weeks ago',
        href: patientSession.uri,
-       researchTags: [{ tag: 'consent-expiry', label: 'Scenario 2: checking a child’s consent' }]
+       researchTags: [
+         {
+           tag: ResearchSessionTag.ConsentExpiry,
+           label: 'Scenario 2: checking a child’s consent'
+         }
+       ]
      }
    ]
    ```
@@ -100,7 +116,7 @@ participants, at `/scenarios/research/<tag>`. All sessions are listed at `/scena
    Link text written for designers often describes what the participant is meant to work out, so
    set a `label` before the research starts.
 
-3. Run `npm run create-data`. It fails if a link is tagged for a session that isn't defined.
+4. Run `npm run create-data`. It fails if a link is tagged for a session that isn't defined.
 
 To group links under headings, start their text (the `label`, or the link's own text) with the
 heading in square brackets, e.g. `[Part 1: Warm-up scenarios] Scenario 1: checking a child’s consent`.

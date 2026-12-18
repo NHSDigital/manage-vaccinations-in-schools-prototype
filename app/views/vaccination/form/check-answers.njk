@@ -3,7 +3,7 @@
 {% set confirmButtonText = __("vaccination.new.confirm") %}
 {% set title = __("vaccination.new.check-answers.title") %}
 {% if patientSession %}
-  {% set mismatchedMethods = vaccination.vaccine.method != vaccination.patientSession.patientProgramme.vaccine.method and not patientSession.patientProgramme.canRecordAlternativeVaccine %}
+  {% set mismatchedMethods = vaccination.vaccine.method != vaccination.patientSession.patientProgramme.vaccine.method and not patientSession.patientProgramme.canGiveInjectionInsteadOfNasalSpray %}
 {% endif %}
 
 {% block form %}
@@ -40,6 +40,7 @@
         href: vaccination.uri + "/new/location"
       },
       identifiedBy: {
+        label: __("vaccination.identifiedBy.youngPersonLabel") if vaccination.patient.isPost16,
         href: vaccination.uri + "/new/identified-by"
       },
       assessedBy: {
@@ -80,6 +81,7 @@
             href: vaccination.uri + "/new/decline"
           },
           identifiedBy: {
+            label: __("vaccination.identifiedBy.youngPersonLabel") if vaccination.patient.isPost16,
             href: vaccination.uri + "/new/identified-by"
           },
           administeredAt: {

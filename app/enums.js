@@ -498,6 +498,7 @@ export const PartOfTheDay = {
 export const PatientStatus = {
   Ineligible: 'Not eligible',
   Consent: 'Needs consent',
+  SelfConsent: 'Can self-consent',
   Refused: 'Has a refusal',
   Triage: 'Needs triage',
   Due: 'Due vaccination',
@@ -531,7 +532,6 @@ export const PatientSchoolStatus = {
  * @enum {string}
  */
 export const PatientConsentStatus = {
-  SelfConsent: 'Can self-consent (16+)',
   NotScheduled: 'No request scheduled',
   Scheduled: 'Request scheduled',
   NoDetails: 'No contact details',
