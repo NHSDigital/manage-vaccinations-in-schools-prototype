@@ -137,6 +137,7 @@ export function generateUploadChanges(
   deleteUploadMoves(upload.id, context)
   upload.contactChanges = {}
   upload.newContactRelationships = []
+  upload.archivedContactRelationship_uuids = []
 
   if (!upload.hasPassedChecks) {
     return []
@@ -148,13 +149,14 @@ export function generateUploadChanges(
     return []
   }
 
-  const { added, updated } = generateUploadContactChanges(
+  const { added, updated, archived } = generateUploadContactChanges(
     upload,
     patients,
     profile
   )
   upload.contactChanges = updated
   upload.newContactRelationships = added
+  upload.archivedContactRelationship_uuids = archived
 
   return createMoves(generateUploadMoves(upload, patients), context)
 }

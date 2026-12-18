@@ -58,6 +58,8 @@ import { CLOSE_MATCH_FIELD_GROUPS } from './upload-record.js'
  *   New contact points for parents found in the file, keyed by contact UUID
  * @property {Array<ContactRelationshipOptions>} [newContactRelationships] -
  *   Parents found in the file who aren’t in Mavis
+ * @property {Array<string>} [archivedContactRelationship_uuids] - Parents in
+ *   Mavis who aren’t in the file, who approving the upload archives
  * @property {Array<number>} [yearGroups] - Year groups
  * @property {Array<UploadRecordOptions>} [records] - Records in the file, and
  *   what each would change in Mavis
@@ -172,7 +174,9 @@ const MOVES = {
 
 const CONTACTS = {
   added: ({ isNewContact }) => isNewContact,
-  updated: ({ isNewContact }) => !isNewContact,
+  updated: ({ isNewContact, isArchivedContact }) =>
+    !isNewContact && !isArchivedContact,
+  archived: ({ isArchivedContact }) => isArchivedContact,
   phone: ({ contactTypes }) => contactTypes.includes(ContactType.Phone),
   email: ({ contactTypes }) => contactTypes.includes(ContactType.Email)
 }
@@ -254,8 +258,8 @@ function getCheckResults(checks, type, summary) {
  *   (for example, `dob`)
  * @property {'joining'|'leaving'|'toSchool'|'toUnknownSchool'|'toHomeEducated'} [move]
  *   - School move
- * @property {'added'|'updated'|'phone'|'email'} [contacts] - Parent contact
- *   change
+ * @property {'added'|'updated'|'archived'|'phone'|'email'} [contacts] -
+ *   Parent contact change
  */
 
 /**
@@ -269,6 +273,8 @@ function getCheckResults(checks, type, summary) {
  * @property {Move} [move] - School move
  * @property {ContactRelationship} [contactRelationship] - Parent contact
  * @property {boolean} [isNewContact] - Parent contact is new to Mavis
+ * @property {boolean} [isArchivedContact] - Parent contact isn’t in the file,
+ *   so is archived
  * @property {Array<ContactType>} [contactTypes] - Contact details changed
  * @property {Array<{type: ContactType, before: string, after: string}>} [contactChanges]
  *   - Changes to the parent’s contact details
@@ -306,6 +312,7 @@ function getCheckResults(checks, type, summary) {
  * @property {object} parentContacts - Changes to parent contacts
  * @property {number} parentContacts.added - Parents approving adds
  * @property {number} parentContacts.updated - Parents approving updates
+ * @property {number} parentContacts.archived - Parents approving archives
  * @property {number} parentContacts.phone - Parents whose phone number
  *   approving updates
  * @property {number} parentContacts.email - Parents whose email address
@@ -380,6 +387,9 @@ export class Upload extends BaseModel {
     this.newContactRelationships = newContactRelationships.map(
       (contactRelationship) =>
         new ContactRelationship(contactRelationship, context)
+    )
+    this.archivedContactRelationship_uuids = stringToArray(
+      options?.archivedContactRelationship_uuids
     )
     this.records = (options?.records || []).map(
       (record) => new UploadRecord(record, context)
@@ -676,12 +686,27 @@ export class Upload extends BaseModel {
   }
 
   /**
-   * Get changes to parent contacts, one for each parent
+   * Get changes to parent contacts, one for each parent: parents in the file
+   * who are new to Mavis, parents whose contact details the file updates,
+   * and parents in Mavis who aren’t in the file, whose contact details are
+   * archived
    *
    * @returns {Array<UploadChange>} Changes
    */
   get contactRelationshipChanges() {
-    const added = this.newContactRelationships.map((contactRelationship) => ({
+    // Parents of new records, and parents the file adds to records in Mavis
+    const newRecordContactRelationships = this.records
+      .filter((record) => record.isNew && record.patient)
+      .flatMap(({ patient }) =>
+        patient.contactRelationships.filter(({ uuid }) =>
+          patient.contactRelationship_uuids.includes(uuid)
+        )
+      )
+
+    const added = [
+      ...newRecordContactRelationships,
+      ...this.newContactRelationships
+    ].map((contactRelationship) => ({
       contactRelationship,
       isNewContact: true,
       contactTypes: []
@@ -709,7 +734,20 @@ export class Upload extends BaseModel {
       })
       .filter(({ contactRelationship }) => contactRelationship)
 
-    return [...added, ...updated].map((change) => {
+    const archived = this.archivedContactRelationship_uuids
+      .map((uuid) => ContactRelationship.findOne(uuid, this.context))
+      .filter(Boolean)
+      .map((contactRelationship) => ({
+        contactRelationship,
+        isNewContact: false,
+        isArchivedContact: true,
+        contactTypes: [],
+        contactChanges: contactRelationship.sortedContacts.map(
+          ({ type, value }) => ({ type, before: value, after: undefined })
+        )
+      }))
+
+    return [...added, ...updated, ...archived].map((change) => {
       const record = this.findRecord(change.contactRelationship.patient_uuid)
 
       return {

@@ -90,7 +90,8 @@ export const uploadController = {
     let { tab } = request.query
 
     // Child records have a tab for each outcome, school moves a tab for each
-    // type of move, and parent contacts a tab for new and updated contacts.
+    // type of move, and parent contacts a tab for new, updated and archived
+    // contacts.
     // Once all the issues in an approved upload have been reviewed, there are
     // no possible duplicates or records with changes left, so no tabs for them.
     const isReviewed = (value) =>
@@ -111,7 +112,7 @@ export const uploadController = {
         labels: 'upload.records.types'
       },
       parentContacts: {
-        tabs: ['added', 'updated'],
+        tabs: ['added', 'updated', 'archived'],
         counts: upload.summary.parentContacts,
         labels: 'upload.records.types'
       }

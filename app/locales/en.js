@@ -4264,7 +4264,8 @@ export const en = {
         toHomeEducated: 'Children moving to home education',
         contacts: {
           added: 'New parent contacts',
-          updated: 'Updated parent contacts'
+          updated: 'Updated parent contacts',
+          archived: 'Parent contacts not in the file'
         }
       },
       types: {
@@ -4274,11 +4275,11 @@ export const en = {
         toUnknownSchool: 'Moving to an unknown school',
         toHomeEducated: 'Moving to home education',
         added: 'New contacts',
-        updated: 'Updated contacts'
+        updated: 'Updated contacts',
+        archived: 'Archived contacts'
       },
-      notInFile: 'Not in file',
       notProvided: 'Not provided',
-      newContactDetails: 'New parent contact',
+      noContactDetails: 'No contact details',
       unchanged: 'No changes',
       fields: {
         name: 'Name',

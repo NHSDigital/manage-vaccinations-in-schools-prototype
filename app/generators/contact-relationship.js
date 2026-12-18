@@ -343,15 +343,22 @@ export function generateContactRelationshipVariation(contactRelationship) {
  * @property {Array<ContactRelationship>} added - Parents not in Mavis
  * @property {Record<string, Array<object>>} updated - New contact points for
  *   parents in Mavis, keyed by contact UUID
+ * @property {Array<string>} archived - UUIDs of parents in Mavis who aren’t
+ *   in the file
  */
 
 /**
  * Generate changes to parent contacts found in an upload
  *
- * Picks parents who are missing a phone number or email address, and
- * generates the contact points the file adds for them. Also picks children
- * with fewer than 2 parents, and generates a parent the file adds for them.
- * How many of each comes from the profile.
+ * Picks parents whose phone number or email address the file changes,
+ * children with fewer than 2 parents who the file adds a parent for, and
+ * parents who aren’t on their child’s row. How many of each comes from the
+ * profile.
+ *
+ * As in Mavis, approving an upload archives any parent who isn’t on their
+ * child’s row. So a class list without parents’ details archives every
+ * parent of the children in it, but a file of child records without them
+ * archives none.
  *
  * @param {Upload} upload - Upload
  * @param {Array<Patient>} patients - All patients
@@ -363,10 +370,35 @@ export function generateUploadContactChanges(
   patients,
   profile = defaultUploadProfile
 ) {
-  const inUpload = new Set(upload.patient_uuids)
+  // Every parent of a new record is new to Mavis, so only children already in
+  // Mavis can have parents added, updated or archived
+  const inUpload = new Set(
+    upload.records
+      .filter((record) => !record.isNew)
+      .map(({ patient_uuid }) => patient_uuid)
+  )
   const uploadPatients = patients.filter(
     (patient) => inUpload.has(patient.uuid) && !patient.isSensitive
   )
+
+  // Parents in Mavis who are still contacts for the child
+  const getParents = (patient) =>
+    patient.contactRelationships.filter(
+      ({ uuid, activeContacts }) =>
+        patient.contactRelationship_uuids.includes(uuid) &&
+        activeContacts.length > 0
+    )
+
+  if (!profile.file.parentDetails) {
+    return {
+      added: [],
+      updated: {},
+      archived:
+        upload.type === UploadType.School
+          ? uploadPatients.flatMap(getParents).map(({ uuid }) => uuid)
+          : []
+    }
+  }
 
   // Parents in Mavis whose phone number or email address differs in the file.
   // As in Mavis, the file’s value replaces the one in Mavis, or is added if
@@ -416,7 +448,22 @@ export function generateUploadContactChanges(
       })
     )
 
-  return { added, updated }
+  // Parents in Mavis who aren’t on their child’s row
+  const archived = faker.helpers
+    .arrayElements(
+      uploadPatients.filter((patient) =>
+        getParents(patient).some(({ uuid }) => !updated[uuid])
+      ),
+      profile.contacts.archived
+    )
+    .map((patient) =>
+      faker.helpers.arrayElement(
+        getParents(patient).filter(({ uuid }) => !updated[uuid])
+      )
+    )
+    .map(({ uuid }) => uuid)
+
+  return { added, updated, archived }
 }
 
 /**

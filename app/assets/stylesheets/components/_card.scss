@@ -139,7 +139,7 @@ $app-card-colours: "blue", "green", "orange", "red";
     margin-bottom: 0;
   }
 
-  .nhsuk-summary-list,
+  .nhsuk-summary-list:last-of-type,
   .nhsuk-table {
     margin-bottom: 0;
 

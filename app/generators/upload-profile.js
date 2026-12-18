@@ -15,6 +15,7 @@ import _ from 'lodash'
  *   records as attending other schools who are in the file
  * @property {UploadCount} file.differentSchool - Child records: children
  *   whose school in the file differs from Mavis
+ * @property {boolean} file.parentDetails - File includes parents’ details
  * @property {number} newRate - Share of records not already in Mavis
  * @property {number} closeMatchRate - Share of records that match a record in
  *   Mavis, but with details that differ and need reviewing
@@ -33,12 +34,15 @@ import _ from 'lodash'
  *   Mavis
  * @property {UploadCount} contacts.updated - Parents in Mavis who the file
  *   adds a phone number or email address for
+ * @property {UploadCount} contacts.archived - Parents in Mavis who aren’t on
+ *   their child’s row, so approving the upload archives them
  */
 
 /**
  * Default mix of changes an upload finds
  * Records that aren’t new, close matches or updated are unchanged. A few
- * children already in Mavis have a parent in the file who isn’t.
+ * children already in Mavis have a parent in the file who isn’t, and a few
+ * have a parent in Mavis who isn’t in the file.
  *
  * Based on class lists uploaded in November 2026: about 20% of rows were close
  * matches, mostly differing in names or addresses. A file can’t differ in
@@ -51,7 +55,8 @@ export const defaultUploadProfile = {
   file: {
     leftOut: { min: 1, max: 5 },
     fromOtherSchools: { min: 1, max: 5 },
-    differentSchool: { min: 3, max: 8 }
+    differentSchool: { min: 3, max: 8 },
+    parentDetails: true
   },
   newRate: 0.05,
   closeMatchRate: 0.2,
@@ -70,7 +75,8 @@ export const defaultUploadProfile = {
   pdsMatchRate: 0.98,
   contacts: {
     added: { min: 1, max: 3 },
-    updated: { min: 1, max: 5 }
+    updated: { min: 1, max: 5 },
+    archived: { min: 1, max: 3 }
   }
 }
 

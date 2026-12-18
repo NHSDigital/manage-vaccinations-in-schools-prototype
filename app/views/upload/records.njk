@@ -1,4 +1,5 @@
 {% from "nhsuk/components/tables/macro.njk" import table with context %}
+{% from "_macros/change.njk" import appChange with context %}
 
 {% extends "_layouts/default.njk" %}
 
@@ -141,55 +142,51 @@
             }) if canResolve }}
           </form>
         {% elif change.parentChanges %}
-          {# Contact details: a table for each parent #}
+          {#
+            Contact details: a summary list for each parent. Added values are
+            marked as inserted, archived values as deleted, and changed values
+            show the value in Mavis, then the value in the file highlighted.
+          #}
           <div class="nhsuk-grid-column-three-quarters">
             {% for parentChange in change.parentChanges %}
               {% set rows = [] %}
-              {% for contactChange in parentChange.contactChanges %}
-                {% set rows = rows | push([
-                  { text: contactChange.type },
-                  { text: contactChange.before or __("upload.records.notProvided") },
-                  { html: contactChange.after | highlightDifference(contactChange.before) }
-                ]) %}
-              {% else %}
-                {# A parent new to Mavis #}
+              {% if parentChange.isNewContact %}
                 {% for contact in parentChange.contactRelationship.activeContacts %}
-                  {% set rows = rows | push([
-                    { text: contact.type },
-                    { text: __("upload.records.notProvided") },
-                    { html: contact.value | highlightDifference() }
-                  ]) %}
-                {% else %}
-                  {% set rows = rows | push([
-                    { text: __("upload.records.newContactDetails") },
-                    { text: __("upload.records.notProvided") },
-                    { text: "" }
-                  ]) %}
+                  {% set rows = rows | push({
+                    key: { text: contact.type },
+                    value: { html: '<ins class="app-insertion">' + contact.value + '</ins>' }
+                  }) %}
                 {% endfor %}
-              {% endfor %}
+              {% else %}
+                {% for contactChange in parentChange.contactChanges %}
+                  {% if parentChange.isArchivedContact %}
+                    {% set value = '<del class="app-deletion">' + contactChange.before + '</del>' %}
+                  {% elif contactChange.before %}
+                    {% set value = appChange(contactChange.before, contactChange.after) %}
+                  {% else %}
+                    {% set value = '<ins class="app-insertion">' + contactChange.after + '</ins>' %}
+                  {% endif %}
+                  {% set rows = rows | push({
+                    key: { text: contactChange.type },
+                    value: { html: value }
+                  }) %}
+                {% endfor %}
+              {% endif %}
 
-              {{ table({
-                caption: {
-                  text: parentChange.contactRelationship.fullNameAndRelationship,
-                  size: "s"
-                },
-                compact: true,
-                firstCellIsHeader: true,
-                lastRowBorder: false,
-                head: [
-                  {
-                    text: __("upload.records.table.value"),
-                    width: "one-quarter"
-                  },
-                  {
-                    text: __("upload.records.table.existing")
-                  },
-                  {
-                    text: __("upload.records.table.uploaded")
-                  }
-                ],
-                rows: rows
+              {{ heading({
+                text: parentChange.contactRelationship.fullNameAndRelationship,
+                level: 5,
+                size: "s"
               }) }}
+
+              {% if rows.length %}
+                {{ summaryList({
+                  lastRowBorder: false,
+                  rows: rows
+                }) }}
+              {% else %}
+                {{ __("upload.records.noContactDetails") | nhsukMarkdown }}
+              {% endif %}
             {% endfor %}
           </div>
         {% else %}

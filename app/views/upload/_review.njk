@@ -40,7 +40,7 @@
   {% endfor %}
 
   {% set contactCounts = [] %}
-  {% for contacts in ["added", "updated"] %}
+  {% for contacts in ["added", "updated", "archived"] %}
     {% set contactCounts = contactCounts | push({
       label: __("upload.records.types." + contacts),
       count: summary.parentContacts[contacts],
